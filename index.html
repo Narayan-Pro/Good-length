@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Good Length player scout</title>
+<meta name="description" content="Good Length: scouting scores for IPL batters, bowlers and all-rounders. Compare two players, find the best for a role, see 2026 form and check your own team of eleven.">
+<meta property="og:title" content="Good Length player scout">
+<meta property="og:description" content="Scouting scores out of 100 for 199 IPL players, from ball-by-ball data.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://narayan-pro.github.io/Good-length/preview.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Dela+Gothic+One&display=swap">
+<style>
+:root{color-scheme:light dark;--ink0:#16110d;--bg:light-dark(#fff,#16110d);--ink:light-dark(#16110d,#fbf7f2);--soft:light-dark(#645b53,#b9aea4);--line:light-dark(#ddd6ce,#3b332c);--field:light-dark(#f3f1ee,#211a15);--bar:light-dark(#16110d,#fbf7f2);--red:light-dark(#b9281c,#ff8b7e);--t:#ff6a13;--on:#16110d;--glow:#ff6a13;--lose:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Dela Gothic One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(25px,3vw,36px)}h3{font-size:19px}b{font-weight:700}
+p{margin:0;max-width:66ch}.soft{color:var(--soft)}
+.band{padding-block:clamp(36px,4.6vw,68px);padding-inline:max(16px,calc((100vw - 1200px)/2))}
+.team{background:var(--t);color:var(--on)}.night{background:var(--ink0);color:#fff}.field{background:var(--field)}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}.seg button{min-height:46px;padding:0 18px;border:2px solid currentColor;background:none;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink0);color:#fff;border-color:var(--ink0)}
+.night .seg button[aria-pressed=true]{background:#fff;color:var(--ink0);border-color:#fff}
+[hidden]{display:none!important}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+nav{background:var(--ink0);color:#fff;padding:10px max(16px,calc((100vw - 1200px)/2));display:flex;flex-wrap:wrap;gap:4px 26px;align-items:center}
+nav a{color:#fff;text-decoration:none;min-height:44px;display:flex;align-items:center;border-bottom:4px solid transparent;font-weight:700}
+nav a[aria-current=page]{border-color:var(--glow)}nav a:hover{border-color:#fff}
+nav .logo{font:400 24px/1 "Dela Gothic One","Arial Black",sans-serif;border:0;margin-right:auto}
+.find{position:relative;width:min(100%,520px)}
+.find input{width:100%;height:54px;padding:0 18px;border:0;background:#fff;color:#16110d;font-size:18px}
+.find input::placeholder{color:#645b53}
+.find ul{position:absolute;z-index:5;inset-inline:0;top:58px;margin:0;padding:6px;list-style:none;background:#fff;color:#16110d;box-shadow:0 14px 34px #0007;max-height:340px;overflow:auto}
+.find li{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;cursor:pointer}
+.find li[aria-selected=true],.find li:hover{background:#16110d;color:#fff}
+@media(max-width:560px){nav{gap:0;justify-content:space-between}nav .logo{width:100%;min-height:38px}nav a{font-size:clamp(12.5px,3.75vw,16px)}nav .logo{font-size:23px}}
+/* hero */
+#v-player{--tc:light-dark(var(--t),var(--glow))}
+#hero{padding-top:22px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:28px 52px;align-items:center;margin-top:30px}
+#name{font-size:clamp(36px,5vw,64px);line-height:1}
+.who{margin-top:12px;font-size:18px;font-weight:700}#rolepick{margin-top:20px}
+.call{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;margin-top:24px}
+#big{font-size:clamp(112px,13vw,172px);line-height:.92;margin-left:-.04em}
+#verdict{font-size:clamp(24px,2.6vw,32px)}.call>div:last-child{flex:1 1 200px}.call p{max-width:30ch;margin-top:6px}
+.sk{display:grid;gap:14px;margin-top:26px}.sk>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;font-weight:700}
+.sk .num{font-size:22px}
+.trk{grid-column:1/-1;position:relative;height:14px;background:color-mix(in srgb,var(--on) 20%,var(--t))}
+.trk::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--on)}
+.trk i{position:absolute;top:-5px;bottom:-5px;width:4px;left:var(--a);background:var(--lose);outline:1px solid var(--on)}
+#stadium{width:100%;display:block;max-width:620px;margin-inline:auto}
+#stadium text{fill:#fff;text-anchor:middle;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;pointer-events:none}
+#stadium .num{font-family:"Dela Gothic One","Arial Black",sans-serif;font-weight:400}
+#stadium path[data-o]{cursor:pointer}
+.ctl{display:flex;gap:8px 16px;align-items:center;justify-content:center;margin-top:10px}
+.ctl button{flex:none;width:48px;height:48px;border:0;background:var(--ink0);color:#fff;display:grid;place-items:center}
+.ctl p{font-weight:700;font-size:16px}
+.cap{font-size:16px;margin:10px auto 0;max-width:52ch;text-align:center}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+#fm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 18px;align-items:center;margin-top:22px;padding:14px 18px;background:var(--ink0);color:#fff}
+#fm .num{font-size:46px;color:var(--glow);line-height:1}#fm b{display:flex;gap:9px;align-items:center;font-size:19px;line-height:1.25}#fm p{line-height:1.35;margin-top:2px}
+.tr{width:16px;height:16px;flex:none}
+/* phases, reasons */
+.phb{display:grid;gap:14px;margin-top:26px}
+.phr{display:grid;grid-template-columns:9.5em minmax(0,1fr) 68px;gap:4px 20px;align-items:center}
+.phr .num{font-size:32px;text-align:right}.phr>span b{display:block}.phr>span{line-height:1.25}
+.phr small{grid-column:2;font-size:16px;color:var(--soft);line-height:1.35}
+.bk{display:block;height:40px;background:linear-gradient(var(--f),var(--f)) left/var(--w) 100% no-repeat var(--e);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 4px),#0000 calc(5% - 4px) 5%);mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 4px),#0000 calc(5% - 4px) 5%)}
+#phb .bk{--f:var(--tc);--e:var(--line)}
+.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 56px}
+.why ul{list-style:none;padding:0;margin:16px 0 0}.why li{padding:12px 0;border-top:1px solid var(--line)}.why li b{display:block}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 56px}
+@media(max-width:820px){.why,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.phr{grid-template-columns:minmax(0,1fr) auto}.phr .bk{grid-column:1/-1;grid-row:2;height:30px}.phr small{grid-column:1/-1}}
+/* charts */
+.ch{width:100%;display:block;margin-top:18px}.ch text{font:500 14px "Chakra Petch",system-ui,sans-serif;fill:var(--ink)}.ch .s{fill:var(--soft)}.ch .b{font-weight:700}
+.night .ch text{fill:#fff}.night .ch .s{fill:#c9beb4}
+#formw{min-width:760px}#read{margin-top:12px;font-weight:700;min-height:1.5em}.lg{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:12px}.lg span{display:flex;gap:9px;align-items:center}.lg i{width:16px;height:16px}
+/* numbers */
+details>summary{cursor:pointer;display:inline-flex;align-items:center;min-height:52px;padding:0 24px;background:var(--ink);color:var(--bg);font-weight:700;font-size:18px;list-style:none}
+details>summary::-webkit-details-marker{display:none}details[open]>summary{margin-bottom:36px}
+details h2{margin-top:52px}details h2:first-of-type{margin-top:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 24px;margin-top:26px}.stats .num{font-size:clamp(28px,3.6vw,44px);margin-bottom:6px}.stats>div{border-top:4px solid var(--ink);padding-top:14px}
+.ph{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:22px}.ph>div{border-top:4px solid var(--ink);padding-top:14px}.ph .num{font-size:44px;margin:10px 0}.ph .none{color:var(--soft)}
+.ph dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;margin:0}.ph dd{margin:0;font-weight:700;text-align:right}.ph dt{color:var(--soft)}
+.dv{margin-top:18px}.r{display:grid;grid-template-columns:8.6em minmax(0,1fr) 9.4em;gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.r .t{position:relative;height:24px;background:linear-gradient(var(--ink),var(--ink)) center/2px 100% no-repeat}.r .t i{position:absolute;top:3px;bottom:3px;background:var(--bar)}.r .t i.neg{background:var(--red)}
+.r span:last-child{text-align:right;font-size:15px;color:var(--soft);line-height:1.25}.r span:last-child b{display:block;color:var(--ink);font-size:16px}
+#calcb table{border-collapse:collapse;width:100%;font-size:16px}#calcb th,#calcb td{padding:9px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}#calcb th{font-weight:700;color:var(--soft);white-space:normal;vertical-align:bottom;font-size:15px}
+#calcb th:first-child,#calcb td:first-child{text-align:left;padding-left:0}#calcb h3{margin:30px 0 10px}#calcb p{margin-top:14px;max-width:76ch}
+@media(max-width:900px){.stats,.ph{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.r{grid-template-columns:6.2em minmax(0,1fr) 7.4em;gap:8px}}
+/* controls */
+.pick{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-top:22px}label{display:grid;gap:4px;font-size:16px;font-weight:700}
+select{height:50px;padding:0 12px;border:0;background:#fff;color:#16110d;font-size:17px;max-width:100%}
+label.chk{display:flex;gap:10px;align-items:center;min-height:50px;font-size:17px}.chk input{width:22px;height:22px;accent-color:#ffcb05}
+/* versus */
+#duel{position:relative;isolation:isolate;padding-top:36px}
+#duel::before,#duel::after{content:"";position:absolute;inset:0;z-index:-1}#duel::before{background:var(--t1)}#duel::after{background:var(--t2);clip-path:polygon(54.5% 0,100% 0,100% 100%,45.5% 100%)}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto auto minmax(0,1fr);gap:0 34px;align-items:center}
+.vs h1{font-size:clamp(20px,2.55vw,34px)}.vs p{font-weight:700;margin-top:10px;line-height:1.35}.vs .num{font-size:clamp(84px,10.6vw,138px);line-height:1}
+.vs .L{color:var(--o1)}.vs .R{color:var(--o2)}.vs div.R{text-align:right}.vs a{color:inherit;text-decoration:none}.vs a:hover{text-decoration:underline}
+.c{display:grid;grid-template-columns:3.8em minmax(0,1fr) 11.5em minmax(0,1fr) 3.8em;gap:10px;align-items:center;margin-top:16px}
+.c>span{background:var(--ink0);color:#fff;text-align:center;font-weight:700;min-height:46px;display:grid;place-items:center;line-height:1.15;padding:4px 8px}
+.c .bk{height:46px}.c .L.bk{--f:var(--l1);--e:color-mix(in srgb,var(--o1) 13%,var(--t1));background-position:right}.c .L.bk.w{--f:var(--o1)}
+.c .R.bk{--f:var(--l2);--e:color-mix(in srgb,var(--o2) 13%,var(--t2))}.c .R.bk.w{--f:var(--o2)}
+.c .num{font-size:24px;padding:7px 0;text-align:center;line-height:1.15}.c .num.L{color:var(--o1)}.c .num.R{color:var(--o2)}.c .num.L.w{background:var(--o1);color:var(--t1)}.c .num.R.w{background:var(--o2);color:var(--t2)}
+.key{color:var(--o1);font-weight:700;margin-top:28px;max-width:30ch;line-height:1.35}
+@media(max-width:820px){#duel::after{clip-path:polygon(50% 0,100% 0,100% 100%,50% 100%)}.vs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}.vs div.L{order:1}.vs div.R{order:2}.vs .num.L{order:3}.vs .num.R{order:4;text-align:right}.vs .num{font-size:22vw}.vs h1{font-size:min(4.7vw,30px)}
+.c{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px;margin-top:22px}.c>span{grid-column:1/-1;order:-1;min-height:34px}.c .bk{height:30px}.c .bk.L{order:1}.c .bk.R{order:2}.c .num.L{order:3;justify-self:start;padding:4px 10px}.c .num.R{order:4;justify-self:end;padding:4px 10px}.key{max-width:42vw;font-size:15px}}
+.n{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:12px;padding:11px 0;border-top:1px solid var(--line);align-items:center;text-align:center}.n b{font-size:20px;font-weight:500;color:var(--soft)}.n b.w{font-weight:700;color:var(--ink)}.n b:first-child{text-align:left}.n b:last-child{text-align:right}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:18px;margin-top:28px}
+.card{background:var(--t);color:var(--on);text-decoration:none;padding:16px 18px 18px;display:block;border-radius:18px;transition:translate .15s}.card:hover{translate:0 -4px}
+.card .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.card .num{font-size:60px;line-height:1}.card .hd span{text-align:right;font-weight:700;line-height:1.25}
+.card svg{width:100%;display:block;margin:6px 0 4px}.card h3{font-size:23px;overflow-wrap:anywhere}.card p{font-size:16px;line-height:1.35;margin-top:8px;font-weight:700}
+.card svg.tr{display:inline-block;width:13px;height:13px;margin:0;vertical-align:-1px}
+.card svg text{font:700 16px "Chakra Petch",system-ui,sans-serif;text-anchor:middle}.card svg .num{font:400 22px "Dela Gothic One","Arial Black",sans-serif}
+/* team */
+.tm{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);background:var(--bg)}
+#ground{position:relative;background:repeating-linear-gradient(90deg,#6ac556 0 9%,#5db84a 9% 18%);aspect-ratio:900/800;width:100%;min-height:100%;container-type:inline-size}
+#ground svg{position:absolute;inset:0;width:100%;height:100%}
+.slot{position:absolute;translate:-50% -42%;border:0;background:none;padding:0;display:grid;justify-items:center;gap:6px;color:#16110d}
+.slot .num{width:clamp(46px,10.4cqw,92px);aspect-ratio:1;border-radius:50%;background:var(--t);color:var(--on);border:clamp(3px,.5cqw,5px) solid #fff;display:grid;place-items:center;font-size:clamp(17px,4cqw,36px)}
+.slot span{background:#fff;padding:1px 9px;font-weight:700;font-size:clamp(12px,2.1cqw,18px);line-height:1.5;border-radius:3px}
+.slot[aria-pressed=true] .num,.slot[aria-pressed=true] span{border-color:#16110d;outline:3px solid #16110d}
+#side{padding:32px max(24px,calc((100vw - 1500px)/2)) 32px 32px}#side select{width:100%;border:2px solid var(--ink)}#side .pick{margin-top:14px}
+#side .seg{margin-top:12px}.cov{display:grid;grid-template-columns:1fr 92px 92px;gap:6px;align-items:center;margin:26px 0 18px;font-weight:700;text-align:center}.cov>:nth-child(3n+1){text-align:left}
+.cov .num{height:66px;display:grid;place-items:center;font-size:27px}
+@media(max-width:940px){.tm{grid-template-columns:minmax(0,1fr)}#side{padding:28px 16px}#ground{aspect-ratio:1/1.12}}
+.m{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 56px}.m h3{margin-bottom:8px}.m p+p{margin-top:10px}@media(max-width:760px){.m{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<nav aria-label="Main">
+  <a class="logo" href="#">Good Length</a>
+  <a href="#" data-v="player">Player</a><a href="#compare" data-v="compare">Compare</a><a href="#roles" data-v="roles">Best for a role</a><a href="#team" data-v="team">Your XI</a><a href="#method" data-v="method">Method</a>
+</nav>
+<main>
+<div id="v-player">
+<section class="band team" id="hero">
+  <div class="find" role="search">
+    <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Search a player" placeholder="Search a player, for example Bumrah" autocomplete="off">
+    <ul id="hits" role="listbox" aria-label="Players" hidden></ul>
+  </div>
+  <div class="top">
+    <div>
+      <h1 id="name">Loading players…</h1><p class="who" id="who"></p>
+      <div class="seg" id="rolepick" role="group" aria-label="Batting or bowling" hidden></div>
+      <div class="call"><div class="num" id="big"></div><div><h2 id="verdict"></h2><p id="vtext"></p></div></div>
+      <div id="fm"></div>
+      <div class="sk" id="sk"></div>
+    </div>
+    <div>
+      <svg id="stadium" viewBox="0 0 800 800" role="img"></svg>
+      <div class="ctl" id="ctl" hidden><button type="button" id="pv" aria-label="Previous over"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M13 3L6 10L13 17" fill="none" stroke="currentColor" stroke-width="3"/></svg></button><p id="ovt" aria-live="polite"></p><button type="button" id="nx" aria-label="Next over"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3L14 10L7 17" fill="none" stroke="currentColor" stroke-width="3"/></svg></button></div>
+      <p class="cap" id="wcap"></p>
+    </div>
+  </div>
+</section>
+<section class="band"><h2>Score in each phase</h2><div id="phb"></div></section>
+<section class="band field"><div class="why"><div><h2>Reasons to pick him</h2><ul id="good"></ul></div><div><h2>Risks to check</h2><ul id="bad"></ul></div></div></section>
+<section class="band night"><h2 id="fh"></h2><div class="lg" id="flg"></div><div class="scroll" tabindex="0" role="group" aria-label="Match chart, scrolls sideways on a small screen"><div id="formw"></div></div><p id="read" aria-live="polite"></p></section>
+<section class="band"><div class="two"><div><h2 id="mh"></h2><p class="soft" id="mn" style="margin-top:8px"></p><div id="map"></div></div><div><h2 id="kh"></h2><p class="soft" id="kn" style="margin-top:8px"></p><div id="strip"></div></div></div></section>
+<section class="band field"><details id="all"><summary>Show all numbers and the calculation</summary>
+  <h2 id="sthead"></h2><div class="stats" id="stats"></div>
+  <h2>Numbers in each phase</h2><p class="soft" style="margin-top:8px">No score is shown below 60 balls.</p><div id="phases"></div>
+  <div class="two" style="margin-top:52px"><div><h2 style="margin:0" id="sh"></h2><p class="soft" id="snote" style="margin-top:8px"></p><div class="dv" id="seasons"></div></div><div><h2 style="margin:0" id="gh"></h2><p class="soft" id="gnote" style="margin-top:8px"></p><div class="dv" id="grounds"></div></div></div>
+  <h2>How this score is calculated</h2><div id="calcb"></div>
+</details></section>
+</div>
+<div id="v-compare" hidden>
+<section class="band night" style="padding-block:26px"><div class="pick" style="margin:0"><div class="seg" id="crole" role="group" aria-label="Type of player"></div><label>First player<select id="c1"></select></label><label>Second player<select id="c2"></select></label></div></section>
+<section class="band" id="duel"><div class="vs" id="vs"></div><div id="cs" style="margin-top:22px"></div><p class="key" id="cnote"></p></section>
+<section class="band field"><h2 id="cityh"></h2><p class="soft" id="cityn" style="margin-top:8px"></p><div class="scroll" tabindex="0" role="group" aria-label="Chart for each over"><div id="city" style="min-width:680px"></div></div></section>
+<section class="band"><h2>The numbers, 2024 to 2026</h2><div id="cn" style="margin-top:22px"></div></section>
+</div>
+<div id="v-roles" hidden>
+<section class="band night"><h2 id="rh"></h2><div class="pick"><div class="seg" id="rrole" role="group" aria-label="Type of player"></div><label>Job<select id="job"></select></label>
+  <label>Period<select id="per"><option value="3">2024 to 2026</option><option value="1">2026 form</option></select></label>
+  <label>Data behind the score<select id="rc"><option value="1">Medium or high confidence</option><option value="0">All players</option><option value="2">High confidence only</option></select></label>
+  <label class="chk"><input type="checkbox" id="act" checked>Played in IPL 2026</label></div></section>
+<section class="band field"><p id="rnote"></p><p class="soft" style="margin-top:4px">Each petal is one phase. A longer petal means a higher score. A dash means too few balls.</p><div class="cards" id="rank"></div></section>
+</div>
+<div id="v-team" hidden><div class="tm"><div id="ground"></div><div id="side">
+  <h2>Your XI</h2><p style="margin-top:8px">Select a player on the ground, then choose another one.</p>
+  <div class="pick"><label style="flex:1"><span id="slotl"></span><select id="slots"></select></label></div>
+  <div class="seg"><button type="button" id="xe">Example team</button><button type="button" id="xc">Empty team</button></div>
+  <div class="cov" id="cov"></div><p id="weak"></p><p class="soft" style="margin-top:12px;font-size:16px">Each square is the mean of your three best players in that phase. This page does not check the overseas limit or the wicketkeeper.</p>
+</div></div></div>
+<div id="v-method" hidden><section class="band night"><h2>How the scores work</h2><p style="margin-top:14px;font-size:19px">A score compares a player with others who do the same job. 50 is the middle player. 90 means that he is better than about 90% of them. Every player page shows his full calculation.</p></section>
+<section class="band"><div class="m" style="margin-top:0">
+  <div><h3>Batter score</h3><p>Strike rate against the average of the same phase in the same matches: 50%. Runs per innings: 30%. Dot-ball %: 20%.</p></div>
+  <div><h3>Bowler score</h3><p>Economy against the average of the same phase in the same matches: 50%. Wickets per match: 35%. Dot-ball %: 15%.</p></div>
+  <div><h3>Phase score</h3><p>The phases are overs 1–6, 7–10, 11–15 and 16–20. A player needs 60 balls in a phase. He is ranked against all players with 60 balls in that phase.</p></div>
+  <div><h3>Base score</h3><p>The mean of his phase results, weighted by his balls in each phase. It has the same scale for all batters, or for all bowlers. Use it to compare players with different roles. It favours top-order batters over finishers.</p></div>
+  <div><h3>Role score</h3><p>The rank of his base score among players with the same role. This is the large number on the player page.</p><p>Batter role, from his usual batting position: 1 to 3 top order, 4 or 5 middle order, 6 or lower finisher. Bowler role: the part of the innings where he bowls most, compared with all bowlers.</p></div>
+  <div><h3>All-rounder score</h3><p>Batting role score × batting share + bowling role score × bowling share. The share is his part of the balls: faced or bowled. He must be rated in both skills, with at least 20% of his balls in each.</p><p>It is a mean of two scores, so very high values are rare. Net runs per match adds his runs above average and his runs saved.</p></div>
+  <div><h3>Seasons</h3><p>Scores use IPL 2024, 2025 and 2026, and all seasons count the same. Scores use rates, not totals, so a player with one season loses nothing.</p></div>
+  <div><h3>2026 form</h3><p>The role score again, but only from IPL 2026. He is ranked against players with the same role in 2026. Batters need 60 balls and bowlers need 72.</p><p>Rising means 15 or more above his score from 2024 and 2025 together. Falling means 15 or more below. One season is a small sample, so read it beside the main score.</p><p>It does not change the main score or the verdict.</p></div>
+  <div><h3>Confidence</h3><p>Confidence shows how much data supports the score. It does not change the score.</p><p>Batters: high from 500 balls, medium from 250. Bowlers: high from 480 balls, medium from 240.</p><p>For 2026 form: batters 250 and 120 balls, bowlers 240 and 120.</p></div>
+  <div><h3>Verdict</h3><p>Strong pick: 75 or more. Good option: 50 to 74. Situational pick: below 50 overall, but 70 or more in one phase. Not recommended: all others. For an all-rounder: a specialist pick is below 50, but 70 or more in one skill.</p><p>These limits are a judgement, not a rule of cricket.</p></div>
+  <div><h3>What the scores leave out</h3><p>Price, injuries, availability, fielding, captaincy, matches outside the IPL, and pace or spin matchups. Use the verdict as one input, not as the full decision.</p></div>
+  <div><h3>Who is included</h3><p><span id="count"></span> players: batters with 100 or more balls and bowlers with 120 or more legal balls in 2024 to 2026. The team is his team in his last match in the data.</p></div>
+  <div><h3>Data</h3><p>Ball-by-ball data from <a href="https://cricsheet.org" style="color:inherit">Cricsheet</a>, up to 31 May 2026. Super overs are not included. This is an independent project. It has no link with the IPL or its teams.</p></div>
+</div></section>
+</div>
+</main>
+<footer class="night" style="padding:22px max(16px,calc((100vw - 1200px)/2));font-size:15px">Contains information from <a href="https://cricsheet.org" style="color:inherit">Cricsheet</a>, which is made available under the <a href="https://opendatacommons.org/licenses/by/1-0/" style="color:inherit">ODC Attribution License</a>. IPL 2021 to 2026. Independent analysis, with no link to the IPL or its teams. Colours show the team in his last match in the data.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const PH=['1-6','7-10','11-15','16-20'],PN={'1-6':'Powerplay','7-10':'Early middle','11-15':'Late middle','16-20':'Death'},OV=p=>'overs '+p.replace('-','–');
+const RN={bat:{top:'top-order batters',mid:'middle-order batters',end:'finishers'},bowl:{top:'powerplay bowlers',mid:'middle-overs bowlers',end:'death bowlers'}};
+const R1={bat:{top:'Top-order batter',mid:'Middle-order batter',end:'Finisher'},bowl:{top:'Powerplay bowler',mid:'Middle-overs bowler',end:'Death bowler'}};
+const MN={bat:['Strike rate against the average','Runs per innings','Few dot balls'],bowl:['Economy against the average','Wickets per match','Dot balls']};
+const CF=['Low','Medium','High'],f1=v=>v.toFixed(1),f2=v=>v.toFixed(2),int=v=>v.toLocaleString('en-IN'),sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v);
+const RS={bat:{top:'top order',mid:'middle order',end:'finishers'},bowl:{top:'powerplay',mid:'middle overs',end:'death'}};
+let D=[],S={p:null,role:'bat',cr:'bat',a:null,b:null,rr:'bat',job:'all',rc:'1',act:true,ov:null,xi:null,slot:0,per:'3'};
+const slug=p=>p.full.toLowerCase().replace(/[^a-z0-9]+/g,'-'),by=n=>D.find(p=>p.name===n);
+const rate=(k,a)=>k==='bat'?100*a.r/a.b:6*a.r/a.b,avgr=(k,a)=>k==='bat'?100*a.x/a.b:6*a.x/a.b,fr=(k,v)=>k==='bat'?f1(v):f2(v);
+const edge=(k,a)=>a.x?100*(k==='bat'?a.r/a.x-1:1-a.r/a.x):0;                        // above 0 is good for both
+const edgeT=(k,e)=>{const n=Math.round(Math.abs(e));return n?`${n}% ${k==='bat'?(e>0?'faster':'slower'):(e>0?'cheaper':'more costly')}`:'Same as average'};
+const scored=o=>PH.filter(p=>o.ph[p]?.score!=null),best=o=>scored(o).sort((x,y)=>o.ph[y].score-o.ph[x].score)[0];
+const verdict=o=>{const b=best(o);return o.score>=75?'Strong pick':o.score>=50?'Good option':b&&o.ph[b].score>=70?'Situational pick':'Not recommended'};
+const arv=p=>{const a=p.ar.score,m=Math.max(p.bat.score,p.bowl.score);return a>=75?'Strong pick':a>=50?'Good option':m>=70?'Specialist pick':'Not recommended'};
+const main=p=>p.ar?'ar':!p.bat?'bowl':!p.bowl?'bat':p.bat.all.b>=p.bowl.all.b?'bat':'bowl';
+const day=s=>{const[y,m,d]=s.split('-');return`${+d} ${['January','February','March','April','May','June','July','August','September','October','November','December'][m-1]} ${y}`};
+const seg=(el,opts,cur,fn)=>{el.innerHTML=opts.map(([v,t])=>`<button type="button" data-k="${v}" aria-pressed="${v===cur}">${t}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)fn(b.dataset.k)}};
+
+function reasons(o,k){
+  const g=[],b=[],bt=k==='bat',cmp=q=>bt?`Strike rate ${fr(k,rate(k,q))} against an average of ${fr(k,avgr(k,q))} (${int(q.b)} balls).`:`Economy ${fr(k,rate(k,q))} against an average of ${fr(k,avgr(k,q))} (${int(q.b)} balls).`;
+  const ps=scored(o).sort((x,y)=>o.ph[y].score-o.ph[x].score);
+  for(const p of ps)if(o.ph[p].score>=65)g.push([`${PN[p]} (${OV(p)}): ${o.ph[p].score} out of 100`,cmp(o.ph[p])]);
+  for(const p of ps.slice().reverse())if(o.ph[p].score<=35)b.push([`${PN[p]} (${OV(p)}): ${o.ph[p].score} out of 100`,cmp(o.ph[p])]);
+  const a=o.all,T=bt?[[`Scores fast for the situation`,`Scores slowly for the situation`,edgeT(k,edge(k,a))+' than the match average over all his balls.'],['Scores many runs each time he bats','Low runs per innings',`${f1(a.r/a.n)} runs per innings.`],['Plays few dot balls','Plays many dot balls',`${f1(100*a.d/a.b)}% of his balls are dots.`]]
+   :[['Cheaper than other bowlers','Costs more than other bowlers',edgeT(k,edge(k,a))+' than the match average over all his balls.'],['Takes wickets often','Takes few wickets',`${f2(a.w/a.n)} wickets per match.`],['Bowls many dot balls','Bowls few dot balls',`${f1(100*a.d/a.b)}% of his balls are dots.`]];
+  // the text must agree with the raw number, so skip a ratio line that points the other way
+  o.m.forEach((m,i)=>{const e=edge(k,a);if(m>=65&&!(i===0&&e<=0.5))g.push([T[i][0],T[i][2]]);if(m<=35&&!(i===0&&e>=-0.5))b.push([T[i][1],T[i][2]])});
+  if(o.conf===0)b.unshift(['Small amount of data',`Only ${int(a.b)} balls in 2024 to 2026. The score can change quickly.`]);
+  return[g.slice(0,4),b.slice(0,4)];
+}
+const div=(rows,k)=>{const mx=Math.max(20,...rows.map(r=>Math.abs(edge(k,r[1]))));return rows.map(([t,a,s])=>{const e=edge(k,a),w=Math.abs(e)/mx*50;return`<div class="r"><span>${esc(t)}</span><div class="t"><i class="${e<0?'neg':''}" style="${e<0?'right':'left'}:50%;width:${w.toFixed(1)}%"></i></div><span><b>${edgeT(k,e)}</b>${s}</span></div>`}).join('')};
+
+const NB=k=>k==='bat'?'innings':'matches';
+const phs=(o,k)=>{const bt=k==='bat',b=best(o);return`<div class="ph">`+PH.map(p=>{const q=o.ph[p],h=`<h3>${PN[p]}</h3><span class="soft">Overs ${p.replace('-','–')}</span>`;
+    if(!q)return`<div>${h}<div class="num none">–</div><p class="soft">No balls in this phase.</p></div>`;
+    return`<div>${h}<div class="num ${q.score==null?'none':p===b?'best':''}">${q.score??'–'}</div><dl><dt>${bt?'Strike rate':'Economy'}</dt><dd>${fr(k,rate(k,q))}</dd><dt>Phase average</dt><dd>${fr(k,avgr(k,q))}</dd><dt>${bt?'Runs per innings':'Wickets per match'}</dt><dd>${bt?f1(q.r/Math.max(q.n,1)):f2(q.w/q.n)}</dd><dt>Dot balls</dt><dd>${f1(100*q.d/q.b)}%</dd><dt>Balls</dt><dd>${int(q.b)}</dd></dl></div>`}).join('')+'</div>'};
+const un=(k,q)=>k==='bat'?`${int(q.r)} runs, strike rate ${f1(rate(k,q))}`:`${q.w} ${q.w===1?'wicket':'wickets'}, economy ${f2(rate(k,q))}`;
+const sea=(o,k)=>div(Object.entries(o.seasons).map(([s,q])=>[s,q,un(k,q)]),k);
+function calc(o,k){
+  const bt=k==='bat',W=bt?[50,30,20]:[50,35,15],ps=PH.filter(p=>o.ph[p]?.ps!=null),B=ps.reduce((t,p)=>t+o.ph[p].b,0),w=ps.reduce((t,p)=>t+o.ph[p].b*o.ph[p].ps,0);
+  const sm=bt?'batters':'bowlers',rn=RN[k][o.role];
+  return`<h3>${bt?'Batting':'Bowling'}: rank in each phase, from 0 to 100</h3><div class="scroll"><table><thead><tr><th>Phase</th><th>Balls</th><th>Ratio to average</th><th>Rank: ratio (${W[0]}%)</th><th>${bt?'Runs per innings':'Wickets per match'}</th><th>Rank: ${bt?'runs':'wickets'} (${W[1]}%)</th><th>Dot-ball %</th><th>Rank: dots (${W[2]}%)</th><th>Phase result</th></tr></thead><tbody>${ps.map(p=>{const q=o.ph[p];return`<tr><td>${p.replace('-','–')}</td><td>${int(q.b)}</td><td>${f2(q.r/q.x)}</td><td>${f1(q.m[0])}</td><td>${bt?f1(q.r/Math.max(q.n,1)):f2(q.w/q.n)}</td><td>${f1(q.m[1])}</td><td>${f1(100*q.d/q.b)}</td><td>${f1(q.m[2])}</td><td><b>${f1(q.ps)}</b></td></tr>`}).join('')}</tbody></table></div>
+  <p>Base score = (${ps.map(p=>`${int(o.ph[p].b)} × ${f1(o.ph[p].ps)}`).join(' + ')}) ÷ ${int(B)} balls = <b>${f1(w/B)}</b>. This is rank ${o.jrank} of all ${o.jof} ${sm}.</p>
+  <p>Role score = his rank among ${o.of} ${rn} (${bt?`usual batting position: ${o.pos}`:'where he bowls most, compared with all bowlers'}). He is number ${o.rank}, so his role score is <b>${o.score}</b>.</p>${PH.some(p=>o.ph[p]&&o.ph[p].ps==null)?'<p class="soft">A phase with fewer than 20 balls is not used.</p>':''}`;
+}
+const list=(l,z)=>l.length?l.map(([h,t])=>`<li><b>${h}</b>${t}</li>`).join(''):`<li>${z}</li>`;
+const nums=st=>st.map(([n,t])=>`<div><div class="num">${n}</div>${t}</div>`).join('');
+const NG0='No area where he is clearly above the other players.',NR0='No area where he is clearly below the other players.';
+
+
+// team colours: ground, text on it, bright form for dark areas
+const TC={'Chennai Super Kings':['#ffcb05','#16110d','#ffcb05'],'Sunrisers Hyderabad':['#ff6a13','#16110d','#ff6a13'],'Mumbai Indians':['#0a5ec2','#ffffff','#4ea3ff'],'Royal Challengers Bengaluru':['#b8101c','#ffffff','#ff4350'],'Kolkata Knight Riders':['#54278f','#ffffff','#f2c230'],'Rajasthan Royals':['#f54c98','#16110d','#ff6fb0'],'Delhi Capitals':['#1f2c8f','#ffffff','#ff6257'],'Punjab Kings':['#ff5a5f','#16110d','#ff6d71'],'Gujarat Titans':['#22344e','#ffffff','#e2bd76'],'Lucknow Super Giants':['#2fb6dc','#16110d','#4ccbef']};
+const AB={CSK:'Chennai Super Kings',MI:'Mumbai Indians',RCB:'Royal Challengers Bengaluru',KKR:'Kolkata Knight Riders',SRH:'Sunrisers Hyderabad',RR:'Rajasthan Royals',DC:'Delhi Capitals',PBKS:'Punjab Kings',GT:'Gujarat Titans',LSG:'Lucknow Super Giants'};
+const dim=c=>c[1]==='#ffffff'?`color-mix(in srgb,#fff 52%,${c[0]})`:'#ffffff';
+const tv=c=>`--t:${c[0]};--on:${c[1]};--glow:${c[2]};--lose:${dim(c)}`,C=p=>TC[p.team];
+const W5=v=>Math.round(v/5)*5+'%',last=p=>{const w=p.full.split(' ');return w.length>1?w.slice(1).join(' '):w[0]};
+const short=p=>{const l=last(p),f=p.full.split(' ')[0],dup=D.some(q=>q!==p&&last(q)===l);return dup?(D.some(q=>q!==p&&last(q)===l&&q.full.split(' ')[0]===f)?p.full:f):l.length>12?l.split(' ').pop():l};
+let O=null;const mean=l=>l.reduce((a,b)=>a+b,0)/l.length;
+// 2026 form
+const TR={up:['Rising','M8 2L15 14H1Z'],down:['Falling','M8 14L1 2H15Z'],same:['Steady','M1 5.5H15V10.5H1Z'],new:['New','M8 1L15 8L8 15L1 8Z']};
+const ic=t=>`<svg class="tr" viewBox="0 0 16 16" aria-hidden="true"><path d="${TR[t][1]}" fill="currentColor"/></svg>`;
+const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+function formBox(p,k){
+  const f=p[k].form,e=$('fm');
+  if(!f){e.innerHTML=`<span class="num">–</span><div><b>No 2026 form score</b><p>${p.last<'2026'?'He did not play in IPL 2026.':k==='ar'?'He has too few balls in one of his two skills in 2026.':`He needs ${k==='bat'?'60 balls faced':'72 legal balls'} in 2026.`}</p></div>`;return}
+  e.innerHTML=`<span class="num">${f.score}</span><div><b>2026 form: ${TR[f.tr][0].toLowerCase()} ${ic(f.tr)}</b><p>${f.rank?`${ord(f.rank)} of ${f.of} ${RN[k][p[k].role]} in 2026. `:'Batting and bowling in 2026 together. '}${f.prev==null?'Too few balls in 2024 and 2025 to compare.':`His score from 2024 and 2025 was ${f.prev}.`} ${CF[f.conf]} confidence.</p></div>`}
+const strong=p=>p.bat.score>=p.bowl.score?'bat':'bowl';
+
+function stadium(p,k){
+  const c=C(p),bt=k==='bat',ov=O.p[p.name][k].ov,av=O.avg[k],MIN=bt?20:24,val=q=>bt?100*q[0]/q[1]:6*q[0]/q[1],R=v=>200+(bt?Math.min(v,345)*.54:Math.min(v,17.4)*10.7);
+  const at=(r,g)=>{const t=(g-90)*Math.PI/180;return(400+r*Math.cos(t)).toFixed(1)+' '+(400+r*Math.sin(t)).toFixed(1)};
+  if(S.ov==null||!ov[S.ov][1]){let b=0,m=-1;ov.forEach((q,i)=>{if(q[1]>=MIN){const e=bt?val(q)/val(av[i]):val(av[i])/Math.max(val(q),.5);if(e>m){m=e;b=i}}});if(m<0)b=ov.reduce((x,q,i)=>q[1]>ov[x][1]?i:x,0);S.ov=b}
+  let g='<circle cx="400" cy="400" r="396" fill="#16110d"/><circle cx="400" cy="400" r="166" fill="#1c8a4e"/><circle cx="400" cy="400" r="120" fill="#136b3b"/>';
+  ov.forEach((q,i)=>{const a=i*18+1,b=i*18+17,v=q[1]?val(q):0,w=val(av[i]),r=R(v),s=R(w),few=q[1]<MIN,good=bt?v>=w:v<=w,[tx,ty]=at(183,i*18+9).split(' ');
+    if(q[1])g+=`<path data-o="${i}" d="M${at(200,a)}A200 200 0 0 1 ${at(200,b)}L${at(r,b)}A${r} ${r} 0 0 0 ${at(r,a)}Z" fill="${i===S.ov?'#fff':few?'#2b231d':good?c[2]:'#8d837a'}" stroke="${few?'#8d837a':'none'}" stroke-width="1.5"><title>Over ${i+1}</title></path>`;
+    const d=`M${at(s,a)}A${s} ${s} 0 0 1 ${at(s,b)}`;g+=`<path d="${d}" fill="none" stroke="#16110d" stroke-width="8"/><path d="${d}" fill="none" stroke="#fff" stroke-width="3.5"/><text x="${tx}" y="${+ty+6}" font-size="18">${i+1}</text>`});
+  const q=ov[S.ov],f=v=>bt?Math.round(v):f1(v);
+  g+=`<text x="400" y="342" font-size="21">Over ${S.ov+1}</text><text class="num" x="400" y="426" font-size="${bt?72:62}">${f(val(q))}</text><text x="400" y="463" font-size="19">Average ${f(val(av[S.ov]))}</text>`;
+  $('stadium').innerHTML=`<title>${bt?'Strike rate':'Economy'} of ${esc(p.full)} in each over, as the stands of a stadium</title>`+g;
+  $('ovt').textContent=`Over ${S.ov+1}: ${bt?`${q[0]} runs from ${q[1]} balls`:`${q[2]} ${q[2]===1?'wicket':'wickets'}, ${q[0]} runs from ${q[1]} balls`}`;$('ctl').hidden=false;
+  $('wcap').textContent=(bt?'Each stand is his strike rate in one over. A longer stand is faster. ':'Each stand is his economy in one over. A shorter stand is better. ')+`The white arc is the average. Team colour is better than average, grey is worse. An outline means fewer than ${MIN} balls.`;
+}
+const step=d=>{const p=by(S.p),k=S.role==='ar'?strong(p):S.role,ov=O.p[p.name][k].ov;let i=S.ov;do i=(i+d+20)%20;while(!ov[i][1]);S.ov=i;stadium(p,k)};
+$('pv').onclick=()=>step(-1);$('nx').onclick=()=>step(1);
+$('stadium').onclick=e=>{const t=e.target.closest('[data-o]');if(t){S.ov=+t.dataset.o;const p=by(S.p);stadium(p,S.role==='ar'?strong(p):S.role)}};
+
+const phb=(o,k)=>PH.map(p=>{const q=o.ph[p],s=q?.score;return`<div class="phr"><span><b>${PN[p]}</b>Overs ${p.replace('-','–')}</span><i class="bk" style="--w:${s==null?'0%':W5(s)}"></i><span class="num">${s??'–'}</span><small>${q?`${k==='bat'?'Strike rate':'Economy'} ${fr(k,rate(k,q))}, average ${fr(k,avgr(k,q))}. ${int(q.b)} balls${s==null?', too few for a score':''}.`:'No balls in this phase.'}</small></div>`}).join('');
+
+function form(p,k){
+  const bt=k==='bat',L=O.p[p.name][k].inn.filter(q=>bt?q[3]||q[4]:q[2]),n=L.length,w=1100,x=i=>30+(i+.5)*(w-60)/n,bw=Math.min(22,(w-60)/n*.56),g=[],glow=C(p)[2],y0=250;
+  const up=bt?Math.min(1.7,200/Math.max(...L.map(q=>q[2]))):Math.min(42,200/Math.max(1,...L.map(q=>q[4]))),dn=bt?Math.min(up,110/Math.max(...L.map(q=>q[3]))):110/Math.max(...L.map(q=>6*q[3]/q[2]));
+  const say=q=>bt?`${q[2]}${q[4]?'':' not out'} from ${q[3]} balls against ${AB[q[1]]}, ${day(q[0])}`:`${q[4]} ${q[4]===1?'wicket':'wickets'} for ${q[3]} runs from ${q[2]} balls against ${AB[q[1]]}, ${day(q[0])}`;
+  L.forEach((q,i)=>{const X=x(i)-bw/2,h=bt?q[3]*dn:6*q[3]/q[2]*dn;let u='';
+    if(bt)u=`<rect x="${X}" y="${y0-4-Math.max(q[2]*up,2)}" width="${bw}" height="${Math.max(q[2]*up,2)}" fill="${glow}"/>`;else for(let j=0;j<q[4];j++)u+=`<rect x="${X}" y="${y0-4-(j+1)*up+3}" width="${bw}" height="${up-3}" fill="${glow}"/>`;
+    g.push(`<g data-s="${esc(say(q))}">${u}<rect x="${X}" y="${y0+4}" width="${bw}" height="${h}" fill="#8d837a"/><rect x="${x(i)-(w-60)/n/2}" y="20" width="${(w-60)/n}" height="350" fill="#0000"><title>${esc(say(q))}</title></rect></g>`)});
+  for(const y of['2024','2025','2026']){const ix=L.map((q,i)=>q[0].startsWith(y)?i:-1).filter(i=>i>=0);if(!ix.length)continue;const a=x(ix[0])-bw/2,b=x(ix.at(-1))+bw/2;g.push(`<path d="M${a} 378H${b}" stroke="#c9beb4" stroke-width="2"/><text class="b" x="${(a+b)/2}" y="402" text-anchor="middle" style="font-size:17px">${y}</text>`)}
+  const top=L.map((q,i)=>[bt?q[2]:q[4]*100-q[3],i]).sort((a,b)=>b[0]-a[0])[0][1];
+  g.push(`<path d="M20 ${y0}H${w-20}" stroke="#fff" stroke-width="2"/><text class="b" x="${x(top)}" y="${y0-14-(bt?L[top][2]*up:L[top][4]*up)}" text-anchor="middle" style="font-size:17px">${bt?L[top][2]+(L[top][4]?'':'*'):`${L[top][4]} for ${L[top][3]}`}</text>`);
+  $('fh').textContent=bt?`His ${n} innings, one by one`:`His ${n} matches with the ball, one by one`;
+  $('flg').innerHTML=`<span><i style="background:${glow}"></i>Up: ${bt?'runs':'wickets'}</span><span><i style="background:#8d837a"></i>Down: ${bt?'balls that he faced':'economy, so shorter is better'}</span>`;
+  $('formw').innerHTML=`<svg class="ch" viewBox="0 0 ${w} 412" role="img" aria-label="${n} ${bt?'innings':'matches'}. Best: ${esc(say(L[top]))}">${g.join('')}</svg>`;$('read').textContent='Best: '+say(L[top])+'.';
+}
+$('formw').onpointerover=$('formw').onclick=e=>{const g=e.target.closest('[data-s]');if(g)$('read').textContent=g.dataset.s+'.'};
+
+function map(p,k){
+  const bt=k==='bat',P=D.filter(q=>q[k]),X=q=>bt?q[k].all.r/q[k].all.x:2-q[k].all.r/q[k].all.x,Y=q=>bt?q[k].all.r/q[k].all.n:q[k].all.w/q[k].all.n;
+  const xs=P.map(X),ys=P.map(Y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),px=v=>14+(v-x0)/(x1-x0)*392,py=v=>330-(v-y0)/(y1-y0)*300,ym=mean(ys);
+  const dot=(q,r,f)=>`<a href="#${slug(q)}" data-r="${k}" tabindex="-1"><circle cx="${px(X(q)).toFixed(1)}" cy="${py(Y(q)).toFixed(1)}" r="${r}" fill="${f}" stroke="${q===p?'var(--ink)':'none'}" stroke-width="2"><title>${esc(q.full)}</title></circle></a>`;
+  const ex=P.filter(q=>q!==p).sort((a,b)=>b[k].join-a[k].join).slice(0,2),lab=(q,b)=>{const a=px(X(q)),e=a>250;return`<text class="${b}" x="${a+(e?-13:13)}" y="${py(Y(q))+5}" text-anchor="${e?'end':'start'}" style="paint-order:stroke;stroke:var(--bg);stroke-width:4px">${esc(short(q))}</text>`};
+  const clear=ex.filter(q=>Math.hypot(px(X(q))-px(X(p)),(py(Y(q))-py(Y(p)))*3)>66);
+  $('mh').textContent=bt?'Speed and runs':'Economy and wickets';$('mn').textContent=`All ${P.length} rated ${bt?'batters':'bowlers'}. The lines are the averages. Select a dot to open that player.`;
+  $('map').innerHTML=`<svg class="ch" viewBox="0 0 420 366" role="group" aria-label="${esc(p.full)} on a map of ${bt?'speed and runs per innings':'economy and wickets per match'}"><path d="M${px(1)} 20V336M8 ${py(ym)}H412" stroke="var(--line)" stroke-width="1.5"/>${P.filter(q=>q!==p).map(q=>dot(q,clear.includes(q)?5.5:4.5,clear.includes(q)?'var(--ink)':'light-dark(#c4bbb2,#6a6058)')).join('')}${dot(p,10,'var(--tc)')}${clear.map(q=>lab(q,'')).join('')}${lab(p,'b')}<text class="s" x="8" y="14">${bt?'More runs per innings':'More wickets per match'}</text><text class="s" x="8" y="358">${bt?'Slower':'More costly'}</text><text class="s" x="412" y="358" text-anchor="end">${bt?'Faster':'Cheaper'}</text></svg>`;
+  const o=p[k],G=P.filter(q=>q[k].role===o.role).sort((a,b)=>b[k].join-a[k].join),w=404/G.length,me=G.indexOf(p),tx=8+me*w+w/2,an=me<G.length*.25?'start':me>G.length*.75?'end':'middle';
+  $('kh').textContent=`${me+1}${['th','st','nd','rd'][(me+1)%100>10&&(me+1)%100<14?0:(me+1)%10]||'th'} of ${G.length}`;$('kn').textContent=`Base scores of all ${G.length} ${RN[k][o.role]}, best first.`;
+  $('strip').innerHTML=`<svg class="ch" viewBox="0 0 420 366" role="group" aria-label="Rank ${me+1} of ${G.length}">${G.map((q,i)=>{const h=q[k].join*2.9;return`<a href="#${slug(q)}" data-r="${k}" tabindex="-1"><rect x="${(8+i*w).toFixed(1)}" y="${(336-h).toFixed(1)}" width="${(w-2).toFixed(1)}" height="${h.toFixed(1)}" fill="${q===p?'var(--tc)':'light-dark(#c4bbb2,#6a6058)'}" stroke="${q===p?'var(--ink)':'none'}" stroke-width="1.5"><title>${esc(q.full)}: ${f1(q[k].join)}</title></rect></a>`}).join('')}<text class="b" style="font-size:16px" x="${an==='start'?tx-w/2:an==='end'?tx+w/2:tx}" y="${326-Math.max(...G.slice(Math.max(0,me-(an==='start'?0:9)),me+10).map(q=>q[k].join))*2.9}" text-anchor="${an}">${esc(short(p))} ${f1(o.join)}</text><text class="s" x="8" y="358">Best</text><text class="s" x="412" y="358" text-anchor="end">Lowest</text></svg>`;
+}
+
+function skills(o,k){const G=D.filter(p=>p[k]&&p[k].role===o.role);return MN[k].map((t,i)=>`<div><span>${t}</span><span class="num">${Math.round(o.m[i])}</span><span class="trk" style="--w:${o.m[i]}%;--a:calc(${mean(G.map(p=>p[k].m[i]))}% - 2px)"><i></i></span></div>`).join('')+`<p>Rank from 0 to 100. The marker is the average ${R1[k][o.role].toLowerCase()}.</p>`}
+
+const NG='No area where he is clearly above the other players.',NR='No area where he is clearly below the other players.';
+function player(){
+  const p=by(S.p);if(!p)return;if(!p[S.role])S.role=main(p);
+  const k=S.role,ar=k==='ar',v=ar?strong(p):k,o=p[v],a=o.all,bt=v==='bat',out=p.last<'2026'?` Did not play in IPL 2026. Last match: ${day(p.last)}.`:'';
+  $('v-player').style=tv(C(p));document.querySelector('nav').style=tv(C(p));document.title=p.full+' | Good Length player scout';
+  $('name').textContent=p.full;$('rolepick').hidden=!(p.bat&&p.bowl);seg($('rolepick'),[...(p.ar?[['ar','All-rounder']]:[]),['bat','Batting'],['bowl','Bowling']],k,r=>{S.role=r;S.ov=null;player()});
+  const tag=(l,t)=>l.slice(0,3).map(([h,d])=>[t+': '+h[0].toLowerCase()+h.slice(1),d]);
+  if(ar){
+    const A=p.ar,x=p.bat,y=p.bowl,X=x.all,Y=y.all,sh=Math.round(A.sh*100),vd=arv(p);
+    $('who').textContent=`${p.team}. All-rounder, rank ${A.rank} of ${A.of}.`+out;$('big').textContent=A.score;$('verdict').textContent=vd;
+    $('vtext').textContent=(vd==='Specialist pick'?`Pick him as a ${bt?'batter':'bowler'} only. `:'')+`${CF[A.conf]} confidence: ${int(X.b)} balls faced, ${int(Y.b)} bowled.`;
+    $('sk').innerHTML=[['Batting',x,sh,'bat'],['Bowling',y,100-sh,'bowl']].map(([t,z,w,q])=>`<div><span>${t}: ${R1[q][z.role].toLowerCase()}, ${w}% of his balls</span><span class="num">${z.score}</span><span class="trk" style="--w:${z.score}%"></span></div>`).join('')+`<p>${sh}% × ${x.score} + ${100-sh}% × ${y.score} = ${A.score}</p>`;
+    $('phb').innerHTML=`<div class="two" style="margin-top:22px"><div><h3>Batting</h3><div class="phb">${phb(x,'bat')}</div></div><div><h3>Bowling</h3><div class="phb">${phb(y,'bowl')}</div></div></div>`;
+    const[g1,r1]=reasons(x,'bat'),[g2,r2]=reasons(y,'bowl');$('good').innerHTML=list([...tag(g1,'Batting'),...tag(g2,'Bowling')],NG);$('bad').innerHTML=list([...tag(r1,'Batting'),...tag(r2,'Bowling')],NR);
+    $('sthead').textContent=`Big numbers from ${A.games} matches, 2024 to 2026`;
+    $('stats').innerHTML=nums([[(A.net>0?'+':A.net<0?'−':'')+f1(Math.abs(A.net)),'Net runs per match against an average player, batting and bowling together'],[int(X.r),'Runs'],[f1(rate('bat',X)),`Strike rate. The average in the same matches is ${f1(avgr('bat',X))}`],[sg(Math.round(X.r-X.x)),'Runs above an average batter'],[A.games,'Matches'],[Y.w,'Wickets'],[f2(rate('bowl',Y)),`Economy. The average in the same matches is ${f2(avgr('bowl',Y))}`],[sg(Math.round(Y.x-Y.r)),'Runs saved against an average bowler']]);
+    $('phases').innerHTML=`<h3 style="margin-top:26px">Batting</h3>${phs(x,'bat')}<h3 style="margin-top:44px">Bowling</h3>${phs(y,'bowl')}`;
+    $('sh').textContent='Batting by season';$('snote').textContent='His strike rate against the average of the same matches. Bars to the right are good.';$('seasons').innerHTML=sea(x,'bat');
+    $('gh').textContent='Bowling by season';$('gnote').textContent='His economy against the average of the same matches. Bars to the right are good.';$('grounds').innerHTML=sea(y,'bowl');
+    $('calcb').innerHTML=calc(x,'bat')+fcalc(x,'bat')+calc(y,'bowl')+fcalc(y,'bowl')+`<h3>All-rounder score</h3><p>Batting share = ${int(X.b)} balls faced ÷ (${int(X.b)} faced + ${int(Y.b)} bowled) = ${f1(100*A.sh)}%.</p><p>All-rounder score = ${f1(100*A.sh)}% × ${x.score} + ${f1(100-100*A.sh)}% × ${y.score} = <b>${A.score}</b>.</p><p>Net runs per match = (${sg(Math.round(X.r-X.x))} runs above average ${Y.x>=Y.r?'+':'−'} ${Math.abs(Math.round(Y.x-Y.r))} runs saved) ÷ ${A.games} matches = ${(A.net<0?'−':'')+f1(Math.abs(A.net))}.</p>`;
+  }else{
+    const vd=verdict(o),b=best(o),[g,r]=reasons(o,k),F=o.form;
+    if(F&&F.conf&&F.prev!=null){const t=`2026 form is ${F.score}. His score from 2024 and 2025 was ${F.prev}.`;if(F.tr==='up'&&F.score>=50)g.unshift(['Better in 2026 than before',t]);if(F.tr==='down')r.unshift(['Weaker in 2026 than before',t])}
+    $('who').textContent=`${p.team}. ${R1[k][o.role]}, rank ${o.rank} of ${o.of}.`+out;$('big').textContent=o.score;$('verdict').textContent=vd;
+    $('vtext').textContent=(b&&vd!=='Not recommended'?`Best use: ${b==='1-6'?'the powerplay':PN[b].toLowerCase()+' overs'} (${b.replace('-','–')}). `:'')+`${CF[o.conf]} confidence: ${int(a.b)} balls.`;
+    $('sk').innerHTML=skills(o,k);$('phb').innerHTML=`<div class="phb">${phb(o,k)}</div>`;$('good').innerHTML=list(g,NG);$('bad').innerHTML=list(r,NR);
+    $('sthead').textContent=`Big numbers from ${a.n} ${NB(k)}, 2024 to 2026`;
+    $('stats').innerHTML=nums(bt?[[int(a.r),'Runs'],[f1(rate(k,a)),`Strike rate. The average in the same matches is ${f1(avgr(k,a))}`],[f1(a.r/a.n),'Runs per innings'],[sg(Math.round(a.r-a.x)),'Runs above an average batter'],[f1(100*a.d/a.b)+'%','Dot balls'],[int(a.b),'Balls faced'],[o.fifty,'Innings of 50 or more'],[o.hs,'Highest score']]:[[a.w,'Wickets'],[f2(rate(k,a)),`Economy. The average in the same matches is ${f2(avgr(k,a))}`],[f2(a.w/a.n),'Wickets per match'],[sg(Math.round(a.x-a.r)),'Runs saved against an average bowler'],[f1(100*a.d/a.b)+'%','Dot balls'],[int(a.b),'Legal balls']]);
+    $('phases').innerHTML=phs(o,k);
+    $('sh').textContent='Season form';$('snote').textContent=`His ${bt?'strike rate':'economy'} against the average of the same matches. Bars to the right are good.`;$('seasons').innerHTML=sea(o,k);
+    $('gh').textContent='Stadium record';$('gnote').textContent=`Stadiums where he ${bt?'faced 50':'bowled 60'} balls or more, 2021 to 2026.`;$('grounds').innerHTML=Object.keys(o.venues).length?div(Object.entries(o.venues).sort((x,y)=>edge(k,y[1])-edge(k,x[1])).map(([s,q])=>[s,q,un(k,q)]),k):'<p>No stadium has enough balls.</p>';
+    $('calcb').innerHTML=calc(o,k)+fcalc(o,k);
+  }
+  formBox(p,k);stadium(p,v);form(p,v);map(p,v);
+}
+
+const fcalc=(o,k)=>{const f=o.form;if(!f)return'';const ps=PH.filter(p=>f.ps[p]),B=ps.reduce((t,p)=>t+f.ps[p][1],0);return`<h3>${k==='bat'?'Batting':'Bowling'}: 2026 form</h3><p>The same method, with only the 2026 balls. Base score 2026 = (${ps.map(p=>`${f.ps[p][1]} × ${f1(f.ps[p][0])}`).join(' + ')}) ÷ ${B} balls = <b>${f1(f.raw)}</b>. This is number ${f.rank} of ${f.of} ${RN[k][o.role]} in 2026, so his form score is <b>${f.score}</b>.</p>${f.prev==null?'':`<p>His score from 2024 and 2025 together is ${f.prev}. The difference is ${sg(f.score-f.prev)}. Rising is +15 or more, falling is −15 or less.</p>`}`};
+function city(a,b,k){
+  const bt=k==='bat',c=27,sp=7.6,ox=300,oy=150,I=(i,j,z=0)=>[ox+(i-j)*c,oy+(i+j)*c/2-z],P=(l,f)=>`<path d="M${l.map(q=>q.map(v=>v.toFixed(1))).join('L')}Z" fill="${f}"/>`;
+  const T=(x,y,t,s,an='middle')=>`<text class="b" x="${x}" y="${y}" text-anchor="${an}" style="font-size:${s}px;paint-order:stroke;stroke:var(--field);stroke-width:5px">${t}</text>`;
+  const V=p=>O.p[p.name][k].ov.map(q=>bt?q[0]:q[2]),mx=Math.max(...V(a),...V(b),1),sc=130/mx;let g='';
+  [[a,S.g1],[b,S.g2]].forEach(([p,col],n)=>{const j=n*sp,v=V(p),top=v.indexOf(Math.max(...v)),w=.8;
+    g+=P([I(-.6,j-.5),I(20.4,j-.5),I(20.4,j+2.6),I(-.6,j+2.6)],'light-dark(#fff,#3b332c)');
+    v.forEach((h,i)=>{const z=Math.max(h*sc,1),A=(x,y,q)=>I(i+x*w,j+y*w,q),m=(q,t)=>`color-mix(in srgb,${col} ${q}%,${t})`;g+='<g>'+P([A(0,1,z),A(1,1,z),A(1,1,0),A(0,1,0)],col)+P([A(1,0,z),A(1,1,z),A(1,1,0),A(1,0,0)],m(72,'#000'))+P([A(0,0,z),A(1,0,z),A(1,1,z),A(0,1,z)],m(68,'#fff'))+`<title>${esc(p.full)}, over ${i+1}: ${h} ${bt?'runs':'wickets'}</title></g>`;if(i===0||(i+1)%5===0){const[x,y]=I(i+.4,j+1.95);g+=`<text class="b" x="${x}" y="${y+5}" text-anchor="middle">${i+1}</text>`}});
+    const[x,y]=I(top+.4,j+.4,v[top]*sc);g+=T(x,y-14,`${v[top]} in over ${top+1}`,17);const[u,t]=I(20.9,j+1);g+=T(u+6,t+5,esc(short(p)),17,'start')});
+  $('cityh').textContent=bt?'Who scores in which over?':'Who takes wickets in which over?';$('cityn').textContent=`A taller building means more ${bt?'runs':'wickets'} in that over, 2024 to 2026.`;
+  $('city').innerHTML=`<svg class="ch" viewBox="0 0 990 600" role="img" aria-label="${bt?'Runs':'Wickets'} in each over for ${esc(a.full)} and ${esc(b.full)}">${g}</svg>`;
+}
+function compare(){
+  const k=S.cr,ar=k==='ar',L=D.filter(p=>p[k]).sort((x,y)=>x.full.localeCompare(y.full));
+  if(!by(S.a)?.[k])S.a={bat:'Abhishek Sharma',bowl:'JJ Bumrah',ar:'SP Narine'}[k];if(!by(S.b)?.[k])S.b={bat:'SV Samson',bowl:'B Kumar',ar:'KH Pandya'}[k];
+  if(!by(S.a)?.[k])S.a=L[0].name;if(!by(S.b)?.[k])S.b=L.find(p=>p.name!==S.a).name;
+  seg($('crole'),[['bat','Batters'],['bowl','Bowlers'],['ar','All-rounders']],k,r=>{S.cr=r;compare()});
+  for(const[i,q]of[['c1','a'],['c2','b']]){$(i).innerHTML=L.map(p=>`<option value="${esc(p.name)}">${esc(p.full)}</option>`).join('');$(i).value=S[q];$(i).onchange=e=>{S[q]=e.target.value;compare()}}
+  const a=by(S.a),b=by(S.b),c1=C(a);let c2=C(b);
+  // two players of one team, or two teams with near colours: a lighter form of the team colour for the second player
+  const near=[['Mumbai Indians','Delhi Capitals','Gujarat Titans'],['Royal Challengers Bengaluru','Punjab Kings'],['Kolkata Knight Riders','Delhi Capitals']],cl=a.team===b.team||near.some(n=>n.includes(a.team)&&n.includes(b.team)),lite=cl?`color-mix(in srgb,${c2[0]} ${a.team===b.team?38:45}%,#fff)`:null;
+  if(cl)c2=[lite,'#16110d',`color-mix(in srgb,${c2[0]} 45%,#fff)`];
+  S.g1=c1[1]==='#ffffff'?c1[0]:c1[2];S.g2=cl?`color-mix(in srgb,${C(b)[0]} 50%,#fff)`:c2[1]==='#ffffff'?c2[0]:c2[2];
+  const lose=c=>c[1]==='#ffffff'?dim(c):'#fff';
+  $('duel').style=`--t1:${c1[0]};--o1:${c1[1]};--l1:${lose(c1)};--t2:${c2[0]};--o2:${c2[1]};--l2:${cl?`color-mix(in srgb,#16110d 42%,${c2[0]})`:lose(c2)}`;
+  const same=ar||a[k].role===b[k].role,sc=p=>ar?p.ar.score:same?p[k].score:Math.round(p[k].join),job=p=>ar?'All-rounder':R1[k][p[k].role];
+  const hd=(p,s)=>`<div class="${s}"><h1><a href="#${slug(p)}" data-r="${k}">${esc(p.full)}</a></h1><p>${esc(p.team)}<br>${job(p)}</p></div>`;
+  $('vs').innerHTML=hd(a,'L')+`<div class="num L">${sc(a)}</div><div class="num R">${sc(b)}</div>`+hd(b,'R');
+  const row=(t,u,v)=>{const x=u!=null&&(v==null||Math.round(u)>Math.round(v)),y=v!=null&&(u==null||Math.round(v)>Math.round(u)),z=q=>q==null?'–':Math.round(q);return`<div class="c"><div class="num L ${x?'w':''}">${z(u)}</div><i class="bk L ${x?'w':''}" style="--w:${W5(u||0)}"></i><span>${t}</span><i class="bk R ${y?'w':''}" style="--w:${W5(v||0)}"></i><div class="num R ${y?'w':''}">${z(v)}</div></div>`};
+  const SN={bat:['Scoring speed','Runs per innings','Few dot balls'],bowl:['Economy','Wickets','Dot balls']};
+  const FR=row('2026 form',a[k].form?.score,b[k].form?.score);
+  $('cs').innerHTML=FR+(ar?row('Batting',a.bat.score,b.bat.score)+row('Bowling',a.bowl.score,b.bowl.score)+PH.map(p=>row('Bat, '+p.replace('-','–'),a.bat.ph[p]?.score,b.bat.ph[p]?.score)).join('')+PH.map(p=>row('Bowl, '+p.replace('-','–'),a.bowl.ph[p]?.score,b.bowl.ph[p]?.score)).join(''):SN[k].map((t,i)=>row(t,a[k].m[i],b[k].m[i])).join('')+PH.map(p=>row('Overs '+p.replace('-','–'),a[k].ph[p]?.score,b[k].ph[p]?.score)).join(''));
+  $('cnote').textContent=`The large number is the ${ar?'all-rounder score':same?'role score':'base score, because their roles are different'}. The better value is in a box. A dash means too few balls.${ar||same?'':' 2026 form compares each player with his own role.'}`;
+  const ck=ar?(strong(a)===strong(b)?strong(a):'bowl'):k;city(a,b,ck);
+  const N={bat:[['Runs',q=>q.r,int],['Strike rate',q=>rate('bat',q),f1],['Ratio to the average',q=>q.r/q.x,f2],['Runs above average',q=>Math.round(q.r-q.x),sg],['Runs per innings',q=>q.r/q.n,f1],['Batting average',q=>q.w?q.r/q.w:null,f1],['Dot-ball %',q=>100*q.d/q.b,f1,1],['Balls faced',q=>q.b,int]],bowl:[['Wickets',q=>q.w,int],['Economy',q=>rate('bowl',q),f2,1],['Ratio to the average',q=>q.r/q.x,f2,1],['Runs saved',q=>Math.round(q.x-q.r),sg],['Wickets per match',q=>q.w/q.n,f2],['Balls for each wicket',q=>q.w?q.b/q.w:null,f1,1],['Dot-ball %',q=>100*q.d/q.b,f1],['Balls bowled',q=>q.b,int]]};
+  const line=(t,u,v,f,l)=>{const d=u!=null&&v!=null&&u!==v,x=d&&(l?u<v:u>v);return`<div class="n"><b class="${x?'w':''}">${u==null?'–':f(u)}</b><span>${t}</span><b class="${d&&!x?'w':''}">${v==null?'–':f(v)}</b></div>`};
+  $('cn').innerHTML=`<div class="n" style="border:0"><b class="w">${esc(a.full)}</b><span></span><b class="w">${esc(b.full)}</b></div>`+(ar?line('Net runs per match',a.ar.net,b.ar.net,v=>(v>0?'+':v<0?'−':'')+f1(Math.abs(v))):'')+(ar?['bat','bowl']:[k]).map(q=>N[q].map(([t,g,f,l])=>line((ar?(q==='bat'?'Batting: ':'Bowling: ')+t.toLowerCase():t),g(a[q].all),g(b[q].all),f,l)).join('')).join('');
+}
+
+const petals=(o,c)=>{const acc=c[1]==='#ffffff'?c[2]:'#16110d',tx=c[1]==='#ffffff'?'#16110d':'#fff',cx=140,cy=122;return`<svg viewBox="0 0 280 244" aria-hidden="true">`+PH.map((ph,i)=>{const v=o.ph[ph]?.score,r=112*(v??56)/100,a=i*Math.PI/2-Math.PI/2+.09,b=(i+1)*Math.PI/2-Math.PI/2-.09,m=(a+b)/2,q=(R,t)=>`${(cx+R*Math.cos(t)).toFixed(1)} ${(cy+R*Math.sin(t)).toFixed(1)}`,small=v!=null&&v<50,R=small?r+20:r*.66,L=q(R,m).split(' '),M=q(137,m).split(' ');
+  return`<path d="M${cx} ${cy}L${q(r,a+.1)}A${r} ${r} 0 0 1 ${q(r,b-.1)}Z" fill="${v==null?`color-mix(in srgb,${c[1]} 20%,${c[0]})`:acc}"/><text class="num" x="${L[0]}" y="${+L[1]+8}" fill="${v==null||small?c[1]:tx}">${v??'–'}</text><text x="${+M[0]+(i<2?4:-4)}" y="${+M[1]+(i===0||i===3?-2:14)}" fill="${c[1]}">${ph.replace('-','–')}</text>`}).join('')+'</svg>'};
+function roles(){
+  const k=S.rr,ar=k==='ar',fm=S.per==='1',sm=k==='bat'?'batters':'bowlers',J=ar?[['all','All-rounder score'],...(fm?[]:[['net','Net runs per match']])]:[['all',`All ${sm}, base score`],['top',k==='bat'?'Top order':'Powerplay bowler'],['mid',k==='bat'?'Middle order':'Middle-overs bowler'],['end',k==='bat'?'Finisher':'Death bowler'],...PH.map(p=>[p,`${PN[p]}, overs ${p.replace('-','–')}`])];
+  if(!J.some(x=>x[0]===S.job))S.job='all';
+  seg($('rrole'),[['bat','Batters'],['bowl','Bowlers'],['ar','All-rounders']],k,r=>{S.rr=r;S.job='all';roles()});
+  $('job').innerHTML=J.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');$('job').value=S.job;$('rc').value=S.rc;$('act').checked=S.act;$('per').value=S.per;
+  const isP=PH.includes(S.job),val=p=>{const o=p[k],f=o.form;return fm?(!f?null:ar?f.score:isP?f.ps[S.job]?.[0]:S.job==='all'?f.raw:f.score):ar?(S.job==='net'?o.net:o.score):isP?o.ph[S.job]?.score:S.job==='all'?o.join:o.score},cf=p=>fm?p[k].form.conf:p[k].conf;
+  const L=D.filter(p=>p[k]&&val(p)!=null&&(!S.act||p.last>='2026')&&cf(p)>=+S.rc&&(ar||isP||S.job==='all'||p[k].role===S.job)).sort((x,y)=>val(y)-val(x)||(ar?y.ar.net-x.ar.net:fm?y[k].form.raw-x[k].form.raw:y[k].join-x[k].join));
+  $('rh').textContent=(fm?'Best 2026 form: ':'Best ')+(ar?'all-rounders':S.job==='all'?`${sm}, all roles together`:`${sm}, ${$('job').selectedOptions[0].text.toLowerCase()}`);
+  $('rnote').textContent=(L.length?`Top ${Math.min(16,L.length)} of ${L.length} players. `:'No player matches these filters. ')+(fm?(ar?'Batting form and bowling form, weighted by his balls in 2026. The petals show his stronger skill.':isP?'Result in this phase in IPL 2026, from 20 balls or more.':S.job==='all'?`Base score from IPL 2026 only: the same scale for all ${sm}.`+(k==='bat'?' It favours top-order batters.':''):'Form score: his rank in IPL 2026 among players with the same role.'):ar?(S.job==='net'?'Runs above average plus runs saved, per match, from IPL 2024 to 2026.':'One score from batting and bowling, from IPL 2024 to 2026.')+' The petals show his stronger skill.':isP?'Score in this phase, from IPL 2024 to 2026.':S.job==='all'?`Base score: the same scale for all ${sm}.`+(k==='bat'?' It favours top-order batters, so choose a role to find finishers.':''):'Role score: his rank among players with the same role.');
+  const nt=v=>(v>0?'+':v<0?'−':'')+f1(Math.abs(v));
+  $('rank').innerHTML=L.slice(0,16).map(p=>{const v=ar?strong(p):k,o=p[v],f=p[k].form,q=fm?(ar?null:f.all):isP?o.ph[S.job]:o.all,pt=fm?{ph:Object.fromEntries(Object.entries(o.form.ps).map(([a,b])=>[a,{score:Math.round(b[0])}]))}:o;
+    const line=ar?(fm?`Batting form ${p.bat.form.score}, bowling form ${p.bowl.form.score}`:`Batting ${p.bat.score}, bowling ${p.bowl.score}. Net ${nt(p.ar.net)}`):k==='bat'?`Strike rate ${f1(rate(k,q))}, ${int(q.r)} runs`:`Economy ${f2(rate(k,q))}, ${q.w} wickets`;
+    const second=fm?`${ar?'Score':'Role score'} 2024 to 2026: ${p[k].score}`:f?`2026 form: ${f.score}, ${TR[f.tr][0].toLowerCase()} ${ic(f.tr)}`:'2026 form: too few balls';
+    return`<a class="card" href="#${slug(p)}" data-r="${k}" style="${tv(C(p))}"><div class="hd"><div class="num">${S.job==='net'?nt(val(p)):Math.round(val(p))}</div><span>${ar?'All-rounder':R1[k][o.role]}</span></div>${petals(pt,C(p))}<h3>${esc(p.full)}</h3><p>${esc(p.team)}<br>${line}${fm&&!ar&&S.job==='all'?`<br>Form in his role: ${f.score}`:''}<br><span class="fl">${second}</span><br>${CF[cf(p)]} confidence</p></a>`}).join('');
+}
+
+const POS=[[330,100],[570,100],[205,262],[450,262],[695,262],[310,436],[590,436],[150,596],[350,628],[550,682],[750,596]];
+const EX=['Vaibhav Suryavanshi','Abhishek Sharma','Suryakumar Yadav','Rajat Patidar','Heinrich Klaasen','Tim David','Krunal Pandya','Sunil Narine','Varun Chakravarthy','Bhuvneshwar Kumar','Jasprit Bumrah'];
+const kind=p=>main(p),ps=p=>kind(p)==='ar'?p.ar.score:p[kind(p)].score;
+function team(){
+  const ex=()=>EX.map(n=>D.find(p=>p.full===n)?.name??null);
+  if(!S.xi){try{S.xi=JSON.parse(localStorage.getItem('good-length-team')||localStorage.getItem('pickxi-team'))}catch{}if(!Array.isArray(S.xi)||S.xi.length!==11)S.xi=ex();S.xi=S.xi.map(n=>by(n)?n:null)}
+  const X=S.xi.map(n=>n&&by(n));
+  $('ground').innerHTML=`<svg viewBox="0 0 900 800" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="450" cy="400" rx="436" ry="386" fill="none" stroke="#fff" stroke-width="5"/><ellipse cx="450" cy="390" rx="205" ry="240" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="10 9"/><rect x="431" y="372" width="38" height="140" fill="#e3cb92"/></svg>`+X.map((p,i)=>`<button type="button" class="slot" data-i="${i}" aria-pressed="${i===S.slot}" style="left:${POS[i][0]/9}%;top:${POS[i][1]/8}%;${p?tv(C(p)):'--t:#fff;--on:#16110d'}"><span class="num" style="padding:0;line-height:1">${p?ps(p):'+'}</span><span>${p?esc(short(p)):'Add player'}</span></button>`).join('');
+  const cur=X[S.slot],opt=(t,k)=>`<optgroup label="${t}">${D.filter(p=>kind(p)===k&&(p===cur||!S.xi.includes(p.name))).sort((a,b)=>ps(b)-ps(a)).map(p=>`<option value="${esc(p.name)}">${esc(p.full)}, ${ps(p)}</option>`).join('')}</optgroup>`;
+  $('slotl').textContent=cur?`Change ${cur.full}`:`Choose player ${S.slot+1}`;$('slots').innerHTML='<option value="">No player</option>'+opt('Batters','bat')+opt('All-rounders','ar')+opt('Bowlers','bowl');$('slots').value=cur?.name??'';
+  let low=null;const cell=(k,ph)=>{const v=X.filter(p=>p&&(kind(p)===k||kind(p)==='ar')).map(p=>p[k].ph[ph]?.score).filter(s=>s!=null).sort((a,b)=>b-a).slice(0,3),m=v.length?Math.round(mean(v)):null;if(!low||(low[0]!=null&&(m==null||m<low[0])))low=[m,k,ph];const[f,t]=m==null?['var(--line)','var(--ink)']:m>=80?['#16110d','#fff']:m>=65?['#ffcb05','#16110d']:['#ff8a7a','#16110d'];return`<div class="num" style="background:${f};color:${t};outline:1px solid var(--line)">${m??'–'}</div>`};
+  $('cov').innerHTML='<span></span><span>Batting</span><span>Bowling</span>'+PH.map(p=>`<span>Overs ${p.replace('-','–')}</span>${cell('bat',p)}${cell('bowl',p)}`).join('');
+  $('weak').innerHTML=X.every(p=>!p)?'Add players to see the strength in each phase.':low[0]==null?`<b>No rated ${low[1]==='bat'?'batter':'bowler'} for overs ${low[2].replace('-','–')}.</b>`:`The weakest part is <b>${low[1]==='bat'?'batting':'bowling'} in overs ${low[2].replace('-','–')}</b>, with ${low[0]}.`;
+  try{localStorage.setItem('good-length-team',JSON.stringify(S.xi))}catch{}
+}
+$('ground').onclick=e=>{const b=e.target.closest('.slot');if(b){S.slot=+b.dataset.i;team();document.querySelector(`.slot[data-i="${S.slot}"]`).focus({preventScroll:true})}};
+$('slots').onchange=e=>{S.xi[S.slot]=e.target.value||null;team()};
+$('xe').onclick=()=>{S.xi=EX.map(n=>D.find(p=>p.full===n)?.name??null);team()};$('xc').onclick=()=>{S.xi=Array(11).fill(null);S.slot=0;team()};
+
+// search
+let H=[],hi=0;const q=$('q'),ul=$('hits');
+const show=()=>{const t=q.value.trim().toLowerCase();H=!t?[]:D.filter(p=>(p.full+' '+p.name).toLowerCase().includes(t)).sort((x,y)=>{const s=p=>p.full.toLowerCase().split(' ').some(w=>w.startsWith(t))?0:1;return s(x)-s(y)||x.full.localeCompare(y.full)}).slice(0,8);hi=0;draw(t)};
+const draw=t=>{ul.hidden=!t;q.setAttribute('aria-expanded',!!t);ul.innerHTML=H.length?H.map((p,i)=>`<li role="option" id="h${i}" data-i="${i}" aria-selected="${i===hi}">${esc(p.full)}<span>${esc(p.team)}</span></li>`).join(''):'<li role="option" aria-disabled="true">No rated player has this name. He needs 100 balls faced or 120 bowled in 2024 to 2026.</li>';H.length&&t?q.setAttribute('aria-activedescendant','h'+hi):q.removeAttribute('aria-activedescendant')};
+const go=p=>{q.value='';draw('');S.want=main(p);if(location.hash==='#'+slug(p))route();else location.hash=slug(p)};
+q.oninput=show;q.onfocus=()=>q.value&&show();q.onblur=()=>setTimeout(()=>draw(''),150);
+q.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(H.length){hi=(hi+(e.key==='ArrowDown'?1:-1)+H.length)%H.length;draw(1)}e.preventDefault()}else if(e.key==='Enter'&&H[hi])go(H[hi]);else if(e.key==='Escape')draw('')};
+ul.onpointerdown=e=>{const l=e.target.closest('[data-i]');if(l){e.preventDefault();go(H[+l.dataset.i])}};
+
+document.querySelector('main').addEventListener('click',e=>{const a=e.target.closest('a[data-r]');if(a){S.want=a.dataset.r;if(a.getAttribute('href')===location.hash){e.preventDefault();route()}}});
+$('job').onchange=e=>{S.job=e.target.value;roles()};$('rc').onchange=e=>{S.rc=e.target.value;roles()};$('act').onchange=e=>{S.act=e.target.checked;roles()};$('per').onchange=e=>{S.per=e.target.value;roles()};
+function route(){
+  const h=location.hash.slice(1),v=['compare','roles','team','method'].includes(h)?h:'player';
+  for(const x of['player','compare','roles','team','method'])$('v-'+x).hidden=x!==v;
+  document.querySelectorAll('nav [data-v]').forEach(a=>{a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  if(v!=='player')document.title='Good Length player scout';
+  if(v==='player'){const p=D.find(p=>slug(p)===h);const n=p?p.name:S.p||'Abhishek Sharma';if(n!==S.p||S.want){S.role=S.want||main(by(n));S.ov=null}S.want=null;S.p=n;player()}else({compare,roles,team,method(){}})[v]();
+  scrollTo(0,0);
+}
+const start=async d=>{
+  if(d?.role){const{q:t,...s}=d;S={...S,...s};q.value=t||''}
+  try{const[r,o]=await Promise.all([fetch('data.json'),fetch('overs.json')]);if(!r.ok||!o.ok)throw 0;D=await r.json();O=await o.json();$('count').textContent=D.length;addEventListener('hashchange',route);route()}
+  catch(e){console.error(e);$('name').textContent='Player data did not load';$('who').textContent='Reload the page to try again.'}
+};
+start();
+}
+</script>
+</body>
+</html>

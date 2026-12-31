@@ -1,0 +1,200 @@
+"""Scores out of 100 for the player scouting website. IPL 2024-26, all seasons equal.
+
+Phase score = weighted mean of percentile ranks against the qualified players of that phase
+  Batter: strike rate vs phase average of the same matches 50%, runs per innings 30%, dot-ball % 20%
+  Bowler: economy vs phase average of the same matches 50%, wickets per match 35%, dot-ball % 15%
+  Qualified in a phase: 60+ balls. No totals are used, so few seasons do not lower a score.
+Joined number = mean of his phase results (phases with 20+ balls), weighted by his balls in each
+  phase. Same scale for every batter, or every bowler, so it is the one to compare across roles.
+Role score = rank of the joined number among rated players with the same role, 1-99
+  (batters 100+ balls, bowlers 120+). Batter role = median batting position: 1-3 top, 4-5 middle, 6+ finisher.
+  Bowler role = the part of the innings (1-6, 7-15, 16-20) where he bowls most compared with all bowlers.
+All-rounder = rated in both, with at least 20% of his balls in each. All-rounder score =
+  batting role score x batting share + bowling role score x bowling share; share = part of his balls
+  (faced or bowled). Net runs per match = (runs above average + runs saved) / matches.
+2026 form = the role score again, from the 2026 balls only (see the form block below).
+Confidence comes from the number of balls and never changes a score.
+Baselines, charged runs and wickets are as in relative_sr_phases.py and bowler_economy.py.
+"""
+import json, glob, bisect
+from collections import defaultdict
+
+RATED = ("2024", "2025", "2026"); SEASONS = ("2021", "2022", "2023") + RATED
+PH = ("1-6", "7-10", "11-15", "16-20")
+phase = lambda o: PH[0] if o <= 5 else PH[1] if o <= 9 else PH[2] if o <= 14 else PH[3]
+BW = {"bowled", "caught", "caught and bowled", "lbw", "stumped", "hit wicket"}
+TEAM = {"Royal Challengers Bangalore": "Royal Challengers Bengaluru"}
+W = {"bat": (.5, .3, .2), "bowl": (.5, .35, .15)}
+MIN_PH, MIN_PART, MIN_ALL = 60, 20, {"bat": 100, "bowl": 120}
+CONF = {"bat": (500, 250), "bowl": (480, 240)}
+MIN_VEN = {"bat": 50, "bowl": 60}
+
+def venue(v):
+    if v.startswith("Maharaja Yadavindra"): return "Mullanpur"
+    if v.startswith("Bharat Ratna"): return "Ekana, Lucknow"
+    if v.startswith("Dr. Y.S."): return "Visakhapatnam"
+    if v.startswith("Punjab Cricket Association"): return "Mohali"
+    if v.startswith("Himachal"): return "Dharamsala"
+    if v.startswith("Maharashtra Cricket"): return "Pune"
+    if v.startswith("Dr DY Patil"): return "DY Patil, Mumbai"
+    if v.startswith("Shaheed"): return "Raipur"
+    return v.split(",")[0].replace(" Stadium", "").replace(" International", "").replace(" Cricket", "")
+
+# r runs, b balls, x expected runs, d dots, w outs or wickets, n innings
+new = lambda: dict(r=0, b=0, x=0.0, d=0, w=0, n=0)
+A = {"bat": defaultdict(new), "bowl": defaultdict(new)}
+CANON = {}
+for path in glob.glob("[0-9]*.json"):
+    for n, i in json.load(open(path))["info"]["registry"]["people"].items():
+        if i not in CANON or len(n) < len(CANON[i]): CANON[i] = n
+pos = defaultdict(list); played = defaultdict(set)
+last, team = {}, {}; hs = defaultdict(int); fifty = defaultdict(int); four6 = defaultdict(int)
+for path in sorted(glob.glob("[0-9]*.json")):
+    m = json.load(open(path)); info = m["info"]; s = str(info["season"])
+    if s not in SEASONS: continue
+    date, ven = info["dates"][0], venue(info["venue"])
+    tot = {"bat": defaultdict(lambda: [0, 0]), "bowl": defaultdict(lambda: [0, 0])}
+    st = {"bat": defaultdict(new), "bowl": defaultdict(new)}
+    cn = lambda n: CANON.get(info["registry"]["people"][n], n)      # one id = one name
+    tm = {}
+    for i, inn in enumerate(m["innings"]):
+        if inn.get("super_over"): continue
+        order = []
+        bt = inn["team"]; other = [t for t in info["teams"] if t != bt][0]
+        for ov in inn["overs"]:
+            p = phase(ov["over"])
+            for d in ov["deliveries"]:
+                d = dict(d, batter=cn(d["batter"]), bowler=cn(d["bowler"]), non_striker=cn(d["non_striker"]))
+                for z in (d["batter"], d["non_striker"]):
+                    if z not in order: order.append(z)
+                e = d.get("extras", {}); r = d["runs"]["batter"]; c = r + e.get("wides", 0) + e.get("noballs", 0)
+                f = "wides" not in e; l = f and "noballs" not in e
+                tm[d["batter"]] = bt; tm[d["bowler"]] = other
+                for k in ("all", p):
+                    for role, who, run, ball in (("bat", d["batter"], r, f), ("bowl", d["bowler"], c, l)):
+                        tot[role][k][0] += run; tot[role][k][1] += ball
+                        q = st[role][(i, who, k)]; q["r"] += run; q["b"] += ball; q["d"] += ball and run == 0
+                    for w in d.get("wickets", []):
+                        if w["kind"] != "retired hurt": st["bat"][(i, cn(w["player_out"]), k)]["w"] += 1
+                        if w["kind"] in BW: st["bowl"][(i, d["bowler"], k)]["w"] += 1
+                if s in RATED and r in (4, 6): four6[d["batter"]] += 1
+        if s in RATED:
+            for z, n in enumerate(order, 1): pos[n].append(z)
+    for role in A:
+        for (i, who, k), q in st[role].items():
+            if tot[role][k][1]: q["x"] = q["b"] * tot[role][k][0] / tot[role][k][1]
+            q["n"] = 1 if (q["b"] if role == "bat" else 1) else 0
+            keys = [("season", s, k)] + ([("rated", k)] if s in RATED else []) + ([("venue", ven)] if k == "all" else [])
+            for key in keys:
+                a = A[role][(who, key)]
+                for z in a: a[z] += q[z]
+            if role == "bat" and k == "all" and s in RATED:
+                hs[who] = max(hs[who], q["r"]); fifty[who] += q["r"] >= 50
+    for who, t in tm.items():
+        if s in RATED: played[who].add(path)
+        if date >= last.get(who, ""): last[who] = date; team[who] = TEAM.get(t, t)
+
+def parts(role, a):      # higher is always better
+    if role == "bat": return (a["r"] / a["x"] if a["x"] else 0, a["r"] / max(a["n"], 1), -a["d"] / a["b"])
+    return (-a["r"] / a["x"] if a["x"] else 0, a["w"] / max(a["n"], 1), a["d"] / a["b"])
+clip = lambda v: max(1, min(99, int(round(v, 6) + .5)))   # half rounds up, as in Excel
+def role_of(role, n):
+    if role == "bat":
+        q = sorted(pos[n]); med = (q[(len(q) - 1) // 2] + q[len(q) // 2]) / 2
+        return "top" if med < 4 else "mid" if med < 6 else "end"
+    b = lambda p: A["bowl"].get((n, ("rated", p)), {}).get("b", 0)
+    tot = {p: sum(a["b"] for (w, k), a in A["bowl"].items() if k == ("rated", p)) for p in PH} if not TOT else TOT
+    TOT.update(tot)
+    g = {"top": b("1-6") / tot["1-6"], "mid": (b("7-10") + b("11-15")) / (tot["7-10"] + tot["11-15"]), "end": b("16-20") / tot["16-20"]}
+    return max(g, key=g.get)
+TOT = {}
+def pct(pool, v):        # mid-rank percentile, 0-100
+    return 100 * (bisect.bisect_left(pool, v) + bisect.bisect_right(pool, v)) / 2 / len(pool)
+
+names = {w for w, k in A["bat"]} | {w for w, k in A["bowl"]}
+res = defaultdict(dict); info_out = {}
+for role in A:
+    pools, sc = {}, defaultdict(dict)
+    for p in PH:
+        q = [parts(role, A[role][(n, ("rated", p))]) for n in names if (n, ("rated", p)) in A[role] and A[role][(n, ("rated", p))]["b"] >= MIN_PH]
+        pools[p] = [sorted(c) for c in zip(*q)]; info_out[f"{role} {p}"] = len(q)
+    for n in names:
+        for p in PH:
+            a = A[role].get((n, ("rated", p)))
+            if a and a["b"] >= MIN_PART:
+                pp = [pct(pl, v) for pl, v in zip(pools[p], parts(role, a))]
+                sc[n][p] = (sum(w * v for w, v in zip(W[role], pp)), pp, a["b"])
+    comb = {}
+    for n in names:
+        a = A[role].get((n, ("rated", "all")))
+        if a and a["b"] >= MIN_ALL[role] and sc[n]:
+            B = sum(v[2] for v in sc[n].values())
+            comb[n] = (sum(v[0] * v[2] for v in sc[n].values()) / B, [sum(v[1][j] * v[2] for v in sc[n].values()) / B for j in range(3)])
+    grp = {n: role_of(role, n) for n in comb}
+    ranked = {g: sorted(comb[n][0] for n in comb if grp[n] == g) for g in ("top", "mid", "end")}
+    info_out[role] = {g: len(v) for g, v in ranked.items()}
+    for n, (raw, pm) in comb.items():
+        a = A[role][(n, ("rated", "all"))]; hi, mid = CONF[role]
+        def pack(a): return dict(n=a["n"], r=a["r"], b=a["b"], w=a["w"], x=round(a["x"], 4), d=a["d"])
+        o = dict(join=round(raw, 1), jrank=1 + sum(v[0] > raw for v in comb.values()), jof=len(comb), score=clip(pct(ranked[grp[n]], raw)), role=grp[n], of=len(ranked[grp[n]]), rank=1 + sum(v > raw for v in ranked[grp[n]]), m=[round(v, 1) for v in pm], conf=2 if a["b"] >= hi else 1 if a["b"] >= mid else 0, all=pack(a), ph={})
+        for p in PH:
+            q = A[role].get((n, ("rated", p)))
+            if q and q["b"]:
+                o["ph"][p] = pack(q)
+                if p in sc[n]: o["ph"][p]["ps"] = round(sc[n][p][0], 2); o["ph"][p]["m"] = [round(v, 1) for v in sc[n][p][1]]
+                if q["b"] >= MIN_PH: o["ph"][p].update(score=clip(sc[n][p][0]), m=[round(v, 1) for v in sc[n][p][1]], ps=round(sc[n][p][0], 2))
+        o["seasons"] = {s: pack(A[role][(n, ("season", s, "all"))]) for s in SEASONS if A[role].get((n, ("season", s, "all")), {}).get("b")}
+        o["venues"] = {k[1]: pack(v) for (w, k), v in A[role].items() if w == n and k[0] == "venue" and v["b"] >= MIN_VEN[role]}
+        if role == "bat": o.update(pos=sorted(pos[n])[len(pos[n]) // 2], hs=hs[n], fifty=fifty[n], bdry=four6[n])
+        res[n][role] = o
+for n, r in res.items():
+    if "bat" in r and "bowl" in r:
+        b, w = r["bat"]["all"], r["bowl"]["all"]; sh = b["b"] / (b["b"] + w["b"])
+        if .2 <= sh <= .8:
+            r["ar"] = dict(score=round(sh * r["bat"]["score"] + (1 - sh) * r["bowl"]["score"]), sh=round(sh, 4), games=len(played[n]),
+                           net=round((b["r"] - b["x"] + w["x"] - w["r"]) / len(played[n]), 2), conf=min(r["bat"]["conf"], r["bowl"]["conf"]))
+# 2026 form: the same method with only one part of the seasons. Role is the three-year role.
+# Phase pool and phase use: 20+ balls. Rated: batters 60+ balls, bowlers 72+ legal balls in 2026.
+# Trend = form minus the same score from 2024 and 2025 together (batters 100+, bowlers 120+ balls).
+FORM_ALL, FORM_CONF, STEP = {"bat": 60, "bowl": 72}, {"bat": (250, 120), "bowl": (240, 120)}, 15
+def period(role, seasons, min_ph, min_all):
+    def agg(n, k):
+        t = new()
+        for s in seasons:
+            for z, v in A[role].get((n, ("season", s, k)), {}).items(): t[z] += v
+        return t
+    ag = {(n, p): agg(n, p) for n in names for p in PH + ("all",)}
+    raw, ph = {}, defaultdict(dict)
+    for p in PH:
+        q = [parts(role, ag[n, p]) for n in names if ag[n, p]["b"] >= min_ph]; pl = [sorted(c) for c in zip(*q)]
+        for n in names:
+            if ag[n, p]["b"] >= MIN_PART: ph[n][p] = (sum(w * pct(c, v) for w, c, v in zip(W[role], pl, parts(role, ag[n, p]))), ag[n, p]["b"])
+    for n in names:
+        if n in res and role in res[n] and ag[n, "all"]["b"] >= min_all and ph[n]:
+            raw[n] = sum(v * b for v, b in ph[n].values()) / sum(b for _, b in ph[n].values())
+    g = lambda n: sorted(raw[m] for m in raw if res[m][role]["role"] == res[n][role]["role"])
+    return {n: dict(raw=raw[n], score=clip(pct(g(n), raw[n])), rank=1 + sum(v > raw[n] for v in g(n)), of=len(g(n)), a=ag[n, "all"], ph=ph[n]) for n in raw}
+for role in A:
+    now, old = period(role, ("2026",), 20, FORM_ALL[role]), period(role, ("2024", "2025"), MIN_PH, MIN_ALL[role])
+    for n, f in now.items():
+        a = f["a"]; hi, mid = FORM_CONF[role]; prev = old[n]["score"] if n in old else None
+        res[n][role]["form"] = dict(score=f["score"], rank=f["rank"], of=f["of"], conf=2 if a["b"] >= hi else 1 if a["b"] >= mid else 0, prev=prev,
+            tr="new" if prev is None else "up" if f["score"] - prev >= STEP else "down" if prev - f["score"] >= STEP else "same",
+            all=dict(n=a["n"], r=a["r"], b=a["b"], w=a["w"], x=round(a["x"], 4), d=a["d"]), ps={p: [round(v, 1), b] for p, (v, b) in f["ph"].items()}, raw=round(f["raw"], 1))
+for r in res.values():      # all-rounder form: both skills, weighted by his balls in 2026
+    if "ar" in r and "form" in r["bat"] and "form" in r["bowl"]:
+        x, y = r["bat"]["form"], r["bowl"]["form"]; t = x["all"]["b"] + y["all"]["b"]; sh = x["all"]["b"] / t
+        sc = lambda k, u, v: round(sh * u[k] + (1 - sh) * v[k])
+        prev = None if x["prev"] is None or y["prev"] is None else sc("prev", x, y); now = sc("score", x, y)
+        r["ar"]["form"] = dict(score=now, sh=round(sh, 4), conf=min(x["conf"], y["conf"]), prev=prev, tr="new" if prev is None else "up" if now - prev >= STEP else "down" if prev - now >= STEP else "same")
+ars = sorted((r["ar"]["score"] for r in res.values() if "ar" in r), reverse=True)
+for r in res.values():
+    if "ar" in r: r["ar"].update(rank=1 + ars.index(r["ar"]["score"]), of=len(ars))
+FULL = json.load(open("player_names.json"))
+out = [dict(name=n, full=FULL.get(n, n), team=team[n], last=last[n], **res[n]) for n in sorted(res)]
+open("scout_players.json", "w").write("[\n" + ",\n".join(json.dumps(p, separators=(",", ":"), ensure_ascii=False) for p in out) + "\n]")
+# every row that enters a ranking pool or a player's mean (20+ balls in a phase), for the Excel workbook
+pool = [dict(role=role, name=FULL.get(n, n), phase=k[1], n=a["n"], r=a["r"], b=a["b"], d=a["d"], w=a["w"], x=round(a["x"], 6), rated=n in res and role in res[n])
+        for role in A for (n, k), a in A[role].items() if k[0] == "rated" and k[1] in PH and a["b"] >= MIN_PART]
+json.dump(pool, open("scout_pool.json", "w"), ensure_ascii=False)
+print(len(out), "players;", len(pool), "phase rows;", {k: v for k, v in info_out.items()})
