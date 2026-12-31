@@ -1,33 +1,48 @@
 # Good Length
 
-A scouting website for the Indian Premier League (IPL). It gives 199 players a score out of 100 from ball-by-ball data.
+A scouting website for cricket. It gives players a score out of 100 from ball-by-ball data, in three formats:
+
+| Format | Players | Matches used for the score |
+|---|---|---|
+| IPL | 199 | 219 matches, 2024 to 2026 |
+| Men's T20 Internationals | 245 | 288 matches between 11 teams, January 2024 to 13 December 2026 |
+| Men's One-Day Internationals | 287 | 395 matches between 11 teams, January 2021 to December 2026 |
+
+**Open the site:** https://narayan-pro.github.io/Good-length/
 
 ![Two players on the Compare page](preview.png)
 
 ## Pages
 
-- **Player:** score, pick verdict, 2026 form, strike rate or economy in each over, and every innings
+- **Player:** score, verdict, recent form, his score in the other formats, strike rate or economy in each over, and every innings
 - **Compare:** two batters, bowlers or all-rounders side by side
-- **Best for a role:** the top players for each job, or in the best 2026 form
+- **Teams:** open a team, for example England, and see its players by role
+- **Roles:** the top players for each job, or in the best recent form
 - **Your XI:** build a team of 11 and see its weakest phase
-- **Method:** all the rules
+- **Method:** all the rules for each format
 
 ## How the score works
 
-1. The innings has four phases: overs 1–6, 7–10, 11–15 and 16–20.
-2. In each phase, a player is ranked from 0 to 100 against the other players.
-   - Batter: strike rate against the match average 50%, runs per innings 30%, few dot balls 20%
-   - Bowler: economy against the match average 50%, wickets per match 35%, dot balls 15%
-3. The base score is the mean of his phases, weighted by balls.
-4. The role score is the rank of his base score among players with the same role.
-5. The 2026 form score uses the same method with only the 2026 balls.
+1. The innings has phases. IPL and T20 Internationals: overs 1–6, 7–10, 11–15 and 16–20. One-Day Internationals: overs 1–10, 11–40 and 41–50.
+2. In each phase, a player is ranked from 0 to 100 against the other players in the same format.
 
-Scores use IPL 2024, 2025 and 2026, and all seasons count the same.
+| | IPL and T20 International | One-Day International |
+|---|---|---|
+| Batter | strike rate 50%, runs per innings 30%, few dot balls 20% | batting average 50%, strike rate 35%, few dot balls 15% |
+| Bowler | economy 50%, wickets per match 35%, dot balls 15% | economy 40%, wickets per match 40%, dot balls 20% |
+
+3. Strike rate and economy are compared with the average of the same phase in the same match. For internationals, this is also changed for the strength of both teams.
+4. The base score is the mean of his phases, weighted by balls.
+5. The role score is the rank of his base score among players with the same role.
+6. The form score uses the same method with only the recent balls: 2026, or 2025 and 2026 for One-Day Internationals.
+
+A score compares players in one format only. You cannot subtract an IPL score from a One-Day International score.
 
 ## Limits
 
-- The score describes past results. It is not tested as a prediction.
-- It does not include price, injuries, fielding, matchups or matches outside the IPL.
+- The score describes past results. It is not a prediction.
+- It does not include price, injuries, fielding, or pace and spin matchups.
+- Afghanistan is not in the international data, because Cricsheet withholds its matches.
 
 ## Run it on your computer
 
@@ -39,13 +54,16 @@ Then open http://localhost:8000. The page cannot load its data if you open the f
 
 ## Calculate the scores again
 
-1. Download the IPL JSON files from [Cricsheet](https://cricsheet.org/downloads/) and unzip them in one folder.
-2. Copy the files from `scripts` into that folder.
-3. Run `python scout_scores.py`, then `python player_overs.py`.
-4. Copy `scout_players.json` to `data.json` and `player_overs.json` to `overs.json`.
+Download the JSON files from [Cricsheet](https://cricsheet.org/downloads/). Use one folder for each format, and copy the files from `scripts` into it.
+
+| Format | Run these | Then copy |
+|---|---|---|
+| IPL | `scout_scores.py`, `player_overs.py` | `scout_players.json` to `data/ipl.json`, `player_overs.json` to `data/ipl-overs.json` |
+| T20 International | `t20i_scores.py`, `t20i_overs.py` | `t20i_players.json` to `data/t20i.json`, `t20i_overs.json` to `data/t20i-overs.json` |
+| One-Day International | `odi_scores.py`, `odi_overs.py` | `odi_players.json` to `data/odi.json`, `odi_overs.json` to `data/odi-overs.json` |
 
 ## Data
 
 Contains information from Cricsheet, which is made available under the ODC Attribution License. See `DATA_LICENSE.md`.
 
-This is an independent project. It has no link with the IPL or its teams.
+This is an independent project. It has no link with the IPL, the ICC, a team or a cricket board.
